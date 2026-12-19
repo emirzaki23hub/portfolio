@@ -20,7 +20,10 @@
  *  - scrolling goes faster, up to a top speed (MAX_STOPS): the ride follows the
  *    scroll position at that speed, and what a hard flick had left is dropped.
  *    The page itself scrolls natively, and the timeline and the keyboard are
- *    not limited, so nobody has to sit through the ride to get somewhere,
+ *    not limited, so nobody has to sit through the ride to get somewhere. The
+ *    autopilot moves the ride, not the page: the scroll position is brought
+ *    along only now and then (sync), as scrolling the page every frame is slow
+ *    in Safari and gets in the way of a finger,
  *  - when nothing moves (paused, or a finger holds the page) the engine idles,
  *  - the URL follows the ride (/#bengkel), so a reload, a shared link or Back
  *    from a case study comes back to the same stop.
@@ -115,17 +118,30 @@ export function initRide(): Cleanup {
   let scW = 1;
   let exitLen = 0; // extra scroll after the last stop, where the rider rides off
   let winH = 1; // reading window height (header tucked away)
+  let headH = 0; // header height, and how much of it the text makes room for now
+  let headNow = 0;
+  // sizes read once, not every frame: reading them after a write costs a layout
+  let vw = innerWidth;
+  let vh = innerHeight;
+  let tlW = 0;
   let tail = 0; // px of the last chapter that do not fit the window
 
+  let ready = false;
   const measure = () => {
+    const at = (pos - rideTop) / seg; // a new size moves the stops, not the rider
+    vw = innerWidth;
+    vh = innerHeight;
+    tlW = tlTrack?.offsetWidth ?? 0;
+    headH = header?.offsetHeight ?? 0;
+    if (!tucked) headNow = headH;
     rideTop = root.getBoundingClientRect().top + scrollY;
     exitLen = exitProbe?.offsetHeight ?? 0;
-    const range = Math.max(1, root.offsetHeight - innerHeight - exitLen);
+    const range = Math.max(1, root.offsetHeight - vh - exitLen);
     seg = range / Math.max(1, n - 1);
     rideEnd = rideTop + root.offsetHeight;
     for (const l of layers) {
-      l.period = l.fixed ?? (l.tile ? (l.tile[0] * l.el.offsetHeight) / l.tile[1] : innerWidth);
-      l.el.style.width = `${Math.ceil(innerWidth + l.period + 2)}px`;
+      l.period = l.fixed ?? (l.tile ? (l.tile[0] * l.el.offsetHeight) / l.tile[1] : vw);
+      l.el.style.width = `${Math.ceil(vw + l.period + 2)}px`;
       l.el.style.setProperty("--period", `${l.period}px`);
     }
     tops = chapters.map((c) => c.offsetTop);
@@ -139,10 +155,11 @@ export function initRide(): Cleanup {
       scLeft = scooter.offsetLeft;
       scW = scooter.offsetWidth;
     }
-    // a new size shifts every position in stops: that is not a change of direction
-    pos = scrollY;
+    if (!ready || reduce) return;
+    pos = rideTop + at * seg;
     lastS = stopsAt(pos);
-    lastRaw = Math.max(0, (pos - rideTop) / seg);
+    lastRaw = Math.max(0, at);
+    if (Math.abs(scrollY - pos) > vh * 0.5) sync();
   };
 
   /** Scroll position (px) where the rider is level with a stop's sign. */
@@ -181,10 +198,8 @@ export function initRide(): Cleanup {
   let gone = false; // rode off the screen at the end of the ride
   let exitX = 0; // extra x while riding off / back, px
   let wheelie = 0; // deg
-  const css: Record<string, string> = {};
-  const setVar = (el: HTMLElement, k: string, v: string) => {
-    if (css[k] !== v) el.style.setProperty(k, (css[k] = v));
-  };
+  const sides = [...(scooter?.querySelectorAll<SVGElement>(":scope > :is(.scooter, .scooter-beam)") ?? [])];
+  const frontView = scooter?.querySelector<SVGElement>(":scope > .scooter-front");
   const shown = chapters.map(() => false); // captions popped in (.is-in)
   let tucked = false; // header slid away while riding on
   let speed = 0;
@@ -218,7 +233,6 @@ export function initRide(): Cleanup {
   // Stops are fixed in the world: they only move with the scroll, never with
   // the U-turn (the scooter swaps sides instead, so the stop stays in front).
   const placeSigns = () => {
-    const vw = innerWidth;
     signs.forEach((el, k) => {
       const u = k - s; // where the stop really is, in stops from the rider
       const visible = u > -signX - 0.9 && u < 1.05 - signX;
@@ -229,7 +243,7 @@ export function initRide(): Cleanup {
   };
 
   /** Resting x offset for each facing: left of the screen facing right, right facing left. */
-  const restX = (f: number) => (f > 0 ? 0 : Math.max(0, innerWidth - 2 * scLeft - scW));
+  const restX = (f: number) => (f > 0 ? 0 : Math.max(0, vw - 2 * scLeft - scW));
 
   /**
    * U-turn, as seen from the side of the road. Heading turns 0 -> PI (or back)
@@ -258,7 +272,7 @@ export function initRide(): Cleanup {
     const x0 = restX(-turn.to);
     const x1 = restX(turn.to);
     scX = x0 + (x1 - x0) * smooth(clamp01(p / 0.5)) + ahead * 0.35 * scW * sinH;
-    const dip = Math.min(28, innerHeight * 0.03);
+    const dip = Math.min(28, vh * 0.03);
     scZ = dip * ((1 - Math.cos(Math.PI * k)) / 2) * (1 - smooth(clamp01((p - 0.7) / 0.3)));
     lean = -ahead * 18 * sinH;
     if (!turn.dust && sinH > 0.9) {
@@ -271,7 +285,7 @@ export function initRide(): Cleanup {
   };
 
   /** x offset that puts the scooter just past the right edge of the screen. */
-  const offRight = (f: number) => innerWidth + 24 - (scLeft + restX(f));
+  const offRight = (f: number) => vw + 24 - (scLeft + restX(f));
 
   /**
    * The end of the ride: scroll past the last stop and the rider revs, pops a
@@ -335,7 +349,7 @@ export function initRide(): Cleanup {
       lastRaw = raw;
       if (dr * want >= 0) pend = 0;
       else pend += dr;
-      if (Math.abs(pend) > 0.02) {
+      if (Math.abs(pend) > 0.06) {
         want = -want;
         pend = 0;
       }
@@ -360,9 +374,9 @@ export function initRide(): Cleanup {
       }
 
       // scenery moves with the real direction (the scooter has turned round)
-      const pos = s * innerWidth;
+      const far = s * vw;
       for (const l of layers) {
-        const x = l.period ? (((pos * l.factor) % l.period) + l.period) % l.period : 0;
+        const x = l.period ? (((far * l.factor) % l.period) + l.period) % l.period : 0;
         l.el.style.transform = `translate3d(${(-x).toFixed(1)}px,0,0)`;
       }
       if (scooter) {
@@ -370,12 +384,12 @@ export function initRide(): Cleanup {
         pathPx += Math.hypot(x - lastScX, scZ - lastScZ);
         lastScX = x;
         lastScZ = scZ;
-        const px = dist * innerWidth + pathPx;
+        const px = dist * vw + pathPx;
         const wheelR = scW * (WHEEL_R / 360);
         const deg = (((px / wheelR) * 180) / Math.PI) % 360;
         wheels.forEach((w) => (w.style.transform = `rotate(${deg.toFixed(1)}deg)`));
         const bob = Math.sin(px / 38) * Math.min(1, speed / 30 + (turn ? 1 : 0)) * 1.5;
-        const grow = 1 + 0.1 * (scZ / Math.max(1, Math.min(28, innerHeight * 0.03)));
+        const grow = 1 + 0.1 * (scZ / Math.max(1, Math.min(28, vh * 0.03)));
         // side view squashes toward edge-on and mirrors; near head-on the front view takes over
         const c = Math.cos(heading);
         // wheelie pivots on the rear tyre's contact patch (92, 221 in the 360 x 268 viewBox)
@@ -387,12 +401,12 @@ export function initRide(): Cleanup {
         scooter.style.transform = `translate3d(${x.toFixed(1)}px,${(bob + scZ).toFixed(2)}px,0)${lift} scale(${grow.toFixed(3)})`;
         const front = Math.abs(c) < FRONT_COS;
         scooter.classList.toggle("is-front", front);
-        setVar(scooter, "--flip", (Math.sign(c || 1) * Math.max(Math.abs(c), FRONT_COS)).toFixed(3));
-        setVar(scooter, "--lean", `${lean.toFixed(1)}deg`);
-        setVar(scooter, "--fx", `${(c * 0.18 * scW).toFixed(1)}px`);
+        const flip = `scaleX(${(Math.sign(c || 1) * Math.max(Math.abs(c), FRONT_COS)).toFixed(3)})`;
+        sides.forEach((el) => (el.style.transform = flip));
+        if (frontView) frontView.style.transform = `translateX(${(c * 0.18 * scW).toFixed(1)}px) rotate(${lean.toFixed(1)}deg)`;
         root.classList.toggle("is-left", c < 0);
         // the gauges keep to the half of the screen the scooter is not in
-        hud?.classList.toggle("is-left", scLeft + scX + scW / 2 > innerWidth / 2);
+        hud?.classList.toggle("is-left", scLeft + scX + scW / 2 > vw / 2);
       }
 
       // Teleprompter: chapter k's top reaches the window top exactly at s = k.
@@ -400,7 +414,8 @@ export function initRide(): Cleanup {
         const k = Math.min(n - 2, Math.floor(s));
         // The last chapter scrolls on by what does not fit, before the goodbye.
         const offset = tops[k] + (s - k) * (tops[k + 1] - tops[k]) + tail * smooth(clamp01(over / 0.3));
-        track.style.transform = `translate3d(0,${(-offset).toFixed(1)}px,0)`;
+        headNow += ((tucked ? 0 : headH) - headNow) * (1 - Math.exp(-dt / 90));
+        track.style.transform = `translate3d(0,${(headNow - offset).toFixed(1)}px,0)`;
         // Comic captions pop in as a chapter comes up into the window, and are
         // reset only once it is out of sight below, so nothing vanishes while read.
         for (let j = 1; j < n; j++) {
@@ -422,10 +437,10 @@ export function initRide(): Cleanup {
     if (tlTrack && tlDot && tlFill && n) {
       const p = (s + 0.5) / n;
       tlFill.style.transform = `scaleX(${p.toFixed(4)})`;
-      tlDot.style.transform = `translateX(${(p * tlTrack.offsetWidth).toFixed(1)}px)`;
+      tlDot.style.transform = `translateX(${(p * tlW).toFixed(1)}px)`;
     }
     setActive(Math.min(n - 1, Math.round(s)));
-    hud?.classList.toggle("is-hidden", scrollY + innerHeight * 0.5 > rideEnd);
+    hud?.classList.toggle("is-hidden", y + vh * 0.5 > rideEnd);
 
     const nowIdle = speed < 2 && !turn;
     if (nowIdle !== idle) {
@@ -439,7 +454,7 @@ export function initRide(): Cleanup {
       root.classList.toggle("is-idle", idle);
     }
 
-    if (speed > 0.3 || turn || exit || (want !== facing && !gone)) frame = requestAnimationFrame(render);
+    if (speed > 0.3 || Math.abs(headNow - (tucked ? 0 : headH)) > 0.3 || turn || exit || (want !== facing && !gone)) frame = requestAnimationFrame(render);
     else speed = 0;
   };
 
@@ -448,6 +463,11 @@ export function initRide(): Cleanup {
   };
 
   const onScroll = schedule;
+  // a phone's address bar only changes the height, which the ride (in svh) ignores
+  const onResize = () => {
+    if (innerWidth !== vw) measure();
+    schedule();
+  };
 
   // Hash links / prev-next land level with a stop's sign, not on the slide element.
   setScrollResolver((el) => {
@@ -499,7 +519,9 @@ export function initRide(): Cleanup {
   let gear = 0; // speed as a multiple of the autopilot's pace; eases to 1, or to 0 to stand still
   let seenY = scrollY; // last scroll position we know of: any other means someone scrolls
   let movedAt = 0;
-  let lastInput = 0;
+  let following = false; // the ride is on its way to a scroll position someone chose
+  let vel = 0; // px per second while following
+  let shift = 0; // where they want to be = scrollY + shift (see the change of direction below)
   let capped = false; // scrolled by wheel or finger, not by a click, a key or a link
   let waitTill = performance.now() + SET_OFF_MS;
   let atEnd = false;
@@ -524,27 +546,43 @@ export function initRide(): Cleanup {
     if (landed >= 0 && now < landedTill && Math.abs(scrollY - stopY(landed)) > 0.5) scrollTo(0, stopY(landed));
     const y0 = scrollY;
     const v = (seg / secsAt(s)) * (dir < 0 ? BACK_RATE : 1); // px per second
-    if (Math.abs(y0 - seenY) > 0.5) {
+    const step = y0 - seenY;
+    if (Math.abs(step) > 0.5) {
+      // Changing direction counts at once: what was left to ride the other way is dropped.
+      if (capped && step * (seenY + shift - pos) < 0) {
+        shift = pos - seenY;
+        vel = 0;
+      }
       movedAt = now;
+      following = true;
       if (atEnd) waitTill = 0;
       atEnd = false;
     }
     seenY = y0;
-    const gap = y0 - pos;
+    const gap = y0 + shift - pos;
 
     // Someone is scrolling: follow, up to the top speed.
-    if (fingers || now - movedAt < 100 || now - lastInput < (capped ? 100 : 400) || (!capped && Math.abs(gap) > 1)) {
+    if (fingers || now - movedAt < 100 || (following && !capped && Math.abs(gap) > 1)) {
       auto = false;
-      const top = capped ? MAX_STOPS * seg * dt : Infinity;
-      const move = Math.abs(gap) < 1 ? gap : Math.max(-top, Math.min(top, gap * Math.min(1, 12 * dt)));
+      let move = 0;
+      if (following) {
+        if (capped) {
+          const top = MAX_STOPS * seg;
+          vel += (Math.max(-top, Math.min(top, gap * 8)) - vel) * (1 - Math.exp(-dt / 0.06));
+          move = vel * dt;
+        } else move = gap * Math.min(1, 12 * dt);
+        if (Math.abs(gap) < 1 || move / gap > 1) move = gap;
+        dir = want;
+      }
       pos += move;
-      dir = want;
       gear = capped ? Math.abs(move) / dt / v : 0;
       if (move) schedule();
       return;
     }
+    following = false;
+    vel = 0;
 
-    const end = rideEnd - innerHeight;
+    const end = rideEnd - vh;
     if (now >= waitTill && (dir > 0 ? pos >= end - 1 : pos <= 0.5)) {
       // let the goodbye, or the turn at the start, play out before going the other way
       waitTill = now + (atEnd ? 0 : dir > 0 ? EXIT_MS + 900 : TURN_MS + 900);
@@ -553,35 +591,42 @@ export function initRide(): Cleanup {
       gear = 0;
     }
     const goal = paused || now < waitTill || busy(now) ? 0 : 1;
-    gear += (goal - gear) * (1 - Math.exp(-dt / 0.35));
+    gear += (goal - gear) * (1 - Math.exp(-dt / 0.45));
     if (!goal && gear < 0.03) gear = 0;
     auto = gear > 0;
     if (auto) {
       pos = Math.min(end, Math.max(0, pos + dir * Math.min(v * gear, MAX_STOPS * seg) * dt));
       schedule();
     }
-    // the page follows the ride: also drops what is left of a hard flick
-    if (auto || Math.abs(gap) > 1) {
-      const lenis = getLenis();
-      if (lenis) lenis.scrollTo(pos, { immediate: true });
-      else scrollTo(0, pos);
-      seenY = scrollY;
-    }
+    // bring the page along: also drops what is left of a hard flick
+    if (Math.abs(y0 - pos) > vh * 0.5 && now - movedAt > 600) sync();
   };
-  const onScrollInput = () => {
+  /** Put the page's own scroll position where the ride is (nothing moves on screen). */
+  const sync = () => {
+    getLenis()?.scrollTo(pos, { immediate: true });
+    if (Math.abs(scrollY - pos) > 1) scrollTo(0, pos);
+    seenY = scrollY;
+    shift = 0;
+  };
+  // Every input starts from where the ride is now.
+  const onScrollInput = (e: WheelEvent) => {
     landed = -1;
-    lastInput = performance.now();
+    const ahead = (getLenis()?.targetScroll ?? scrollY) - pos; // still to come from earlier scrolling
+    if (!following || e.deltaY * ahead < 0) sync();
     capped = true;
   };
   const onJump = () => {
     landed = -1;
-    lastInput = performance.now();
+    if (!following) sync();
     capped = false;
   };
   const onDown = (e: Event) => {
     landed = -1;
     fingers = true;
-    capped = e.type === "touchstart"; // a mouse may be dragging the scrollbar
+    const touch = e.type === "touchstart"; // a mouse may be dragging the scrollbar
+    if (!touch && following) return;
+    sync(); // a finger also catches a flick that is still going
+    capped = touch;
   };
   const onUp = (e: Event) => {
     if (e.type === "blur" && e.target !== window) return; // only when the window itself loses focus
@@ -607,7 +652,6 @@ export function initRide(): Cleanup {
     drive(now, dt);
     if (paused || !onScreen || document.hidden) return;
     const t = (now - t0) / 1000;
-    const vw = innerWidth;
     for (const c of cars) {
       const x = ((((c.x0 + t * c.v - s) % SPAN) + SPAN) % SPAN) - 0.8;
       c.el.style.transform = `translate3d(${(x * vw).toFixed(1)}px,0,0)`;
@@ -654,6 +698,7 @@ export function initRide(): Cleanup {
     else scrollTo(0, y);
   }
   pos = scrollY;
+  ready = true;
   s = lastS = dist = stopsAt(pos);
   lastRaw = Math.max(0, (pos - rideTop) / seg);
   render();
@@ -671,7 +716,7 @@ export function initRide(): Cleanup {
   }
   motionBtn?.addEventListener("click", onMotion);
   addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", schedule, { passive: true });
+  addEventListener("resize", onResize, { passive: true });
   root.addEventListener("focusin", onFocus);
   arrows.forEach((b) => b.addEventListener("click", step));
   swatches.forEach((b) => b.addEventListener("click", onPaint));
@@ -687,7 +732,7 @@ export function initRide(): Cleanup {
     ro.disconnect();
     cancelAnimationFrame(frame);
     removeEventListener("scroll", onScroll);
-    removeEventListener("resize", schedule);
+    removeEventListener("resize", onResize);
     root.removeEventListener("focusin", onFocus);
     arrows.forEach((b) => b.removeEventListener("click", step));
     swatches.forEach((b) => b.removeEventListener("click", onPaint));
@@ -697,7 +742,7 @@ export function initRide(): Cleanup {
     hud?.classList.remove("is-left");
     header?.classList.remove("is-tucked");
     root.classList.remove("is-tucked");
-    for (const k of ["--flip", "--lean", "--fx"]) scooter?.style.removeProperty(k);
+    [...sides, frontView].forEach((el) => el && (el.style.transform = ""));
     scooter?.classList.remove("is-front", "is-skid");
     if (scooter) scooter.style.transform = "";
   };
