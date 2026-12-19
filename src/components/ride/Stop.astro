@@ -5,7 +5,7 @@
  * job (warehouse, shop, office tower), four different project structures
  * (billboard, bamboo baliho, industrial tank, bus shelter), the workshop and
  * the parking. Cartoon style: ink outlines, flat fills, one light and one
- * shadow shape. Elements with .boil get the hand-drawn line boil.
+ * shadow shape.
  *
  * Nothing but the office tower is taller than 3.45 m: that is the room between
  * the road and the captions (--budget in ride.css), so every sign and roof
@@ -37,7 +37,7 @@ const km = String(k).padStart(2, "0");
 {
   c.kind === "intro" && (
     <div class="stop stop-cart">
-      <svg viewBox="0 0 240 170" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 0 240 170" class="stop-art" aria-hidden="true">
         <g class="steam" fill="none" stroke="#e8ecf4" stroke-width="3" stroke-linecap="round" opacity=".7">
           <path d="M176 70 C170 60 182 54 176 44" />
           <path d="M188 72 C182 62 194 56 188 46" />
@@ -76,7 +76,7 @@ const km = String(k).padStart(2, "0");
 {
   c.kind === "edu" && (
     <div class="stop stop-gate">
-      <svg viewBox="0 78 320 142" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 78 320 142" class="stop-art" aria-hidden="true">
         {/* 40 units = 1 m: pillars 3.45 m, name board 2.15-3.15 m, gate bars 1.7 m */}
         <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
           <path d="M80 152 L80 220 M98 152 L98 220 M116 152 L116 220 M134 152 L134 220 M186 152 L186 220 M204 152 L204 220 M222 152 L222 220 M240 152 L240 220" stroke="#59627a" stroke-width="3" />
@@ -109,7 +109,7 @@ const km = String(k).padStart(2, "0");
 {
   c.kind === "job" && job === "warehouse" && (
     <div class="stop stop-warehouse">
-      <svg viewBox="0 73 340 127" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 73 340 127" class="stop-art" aria-hidden="true">
         {/* 36 units = 1 m: a low warehouse, 3.45 m at the ridge, roller door 2.3 m */}
         <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
           <rect x="0" y="99" width="340" height="101" fill="#2c3856" />
@@ -143,7 +143,7 @@ const km = String(k).padStart(2, "0");
 {
   c.kind === "job" && job === "shop" && (
     <div class="stop stop-shop">
-      <svg viewBox="0 63 320 147" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 63 320 147" class="stop-art" aria-hidden="true">
         {/* 42 units = 1 m: a one-storey ruko, 3.45 m to the parapet, door 2.1 m */}
         <defs>
           <clipPath id={`awn-${k}`}>
@@ -185,7 +185,7 @@ const km = String(k).padStart(2, "0");
 {
   c.kind === "job" && job === "tower" && (
     <div class="stop stop-tower">
-      <svg viewBox="0 0 240 360" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 0 240 360" class="stop-art" aria-hidden="true">
         {/* 40 units = 1 m. The podium (3.45 m, door 2.15 m) always stands whole; the
             tower set back behind it fades into the night (the mask in ride.css) */}
         <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
@@ -245,7 +245,7 @@ const km = String(k).padStart(2, "0");
     <div class:list={["stop stop-project", `is-${project}`]}>
       <div class="project-frame">
         {project === "billboard" && (
-          <svg viewBox="0 0 400 300" class="stop-art boil" aria-hidden="true">
+          <svg viewBox="0 0 400 300" class="stop-art" aria-hidden="true">
             <g class="spots">
               <path class="spot" d="M70 0 L40 60 L110 60 Z" fill="#fff1c8" opacity=".18" />
               <path class="spot" d="M200 0 L170 60 L240 60 Z" fill="#fff1c8" opacity=".18" />
@@ -265,7 +265,7 @@ const km = String(k).padStart(2, "0");
           </svg>
         )}
         {project === "baliho" && (
-          <svg viewBox="0 0 400 300" class="stop-art boil" aria-hidden="true">
+          <svg viewBox="0 0 400 300" class="stop-art" aria-hidden="true">
             <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
               <rect x="18" y="0" width="16" height="300" fill="#d9b36c" />
               <rect x="366" y="0" width="16" height="300" fill="#d9b36c" />
@@ -279,7 +279,7 @@ const km = String(k).padStart(2, "0");
           </svg>
         )}
         {project === "tank" && (
-          <svg viewBox="0 0 400 300" class="stop-art boil" aria-hidden="true">
+          <svg viewBox="0 0 400 300" class="stop-art" aria-hidden="true">
             <g stroke={INK} stroke-width="2.6" stroke-linejoin="round">
               <path d="M0 268 L30 268 L30 250 M370 250 L370 268 L400 268" stroke="#7b869e" stroke-width="8" />
               <rect x="20" y="10" width="360" height="290" rx="44" fill="#56627e" />
@@ -294,7 +294,7 @@ const km = String(k).padStart(2, "0");
           </svg>
         )}
         {project === "halte" && (
-          <svg viewBox="0 0 400 300" class="stop-art boil" aria-hidden="true">
+          <svg viewBox="0 0 400 300" class="stop-art" aria-hidden="true">
             <g stroke={INK} stroke-width="2.6" stroke-linejoin="round">
               <path d="M30 40 L30 300 M370 40 L370 300" stroke="#9aa1b0" stroke-width="8" />
               <path d="M30 40 L30 300 M370 40 L370 300" fill="none" />
@@ -322,7 +322,7 @@ const km = String(k).padStart(2, "0");
   c.kind === "garage" && (
     <div class="stop stop-garage">
       <div class="neon" aria-hidden="true">BENGKEL</div>
-      <svg viewBox="0 25 340 165" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 25 340 165" class="stop-art" aria-hidden="true">
         <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
           {/* 47 units = 1 m: 3.45 m to the parapet, the neon on a fascia board, shutters 2.55 m */}
           <rect x="0" y="32" width="340" height="158" fill="#2a3350" />
@@ -350,7 +350,7 @@ const km = String(k).padStart(2, "0");
 {
   c.kind === "park" && (
     <div class="stop stop-park">
-      <svg viewBox="0 0 360 150" class="stop-art boil" aria-hidden="true">
+      <svg viewBox="0 0 360 150" class="stop-art" aria-hidden="true">
         <defs>
           <symbol id="mini-vespa" viewBox="0 0 120 80">
             <g stroke={INK} stroke-width="2.6" stroke-linejoin="round">

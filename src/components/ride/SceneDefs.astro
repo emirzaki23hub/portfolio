@@ -1,12 +1,5 @@
 {/* SVG definitions shared by the drawings of a scene (one per page) */}
 <svg width="0" height="0" style="position:absolute" focusable="false" aria-hidden="true">
-  {/* hand-drawn "line boil": the outlines redraw a few times a second (.boil) */}
-  <filter id="boil" x="-12%" y="-12%" width="124%" height="124%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="1" seed="2" result="noise">
-      <animate attributeName="seed" values="2;7;11;5" dur="0.48s" calcMode="discrete" repeatCount="indefinite" />
-    </feTurbulence>
-    <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
-  </filter>
   {/* soft glow round a lamp (.lamp-glow) */}
   <radialGradient id="glow-warm">
     <stop offset="0" stop-color="#ffe2a0" stop-opacity="0.75" />

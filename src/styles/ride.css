@@ -6,6 +6,9 @@
    Its boxes clip with `overflow: clip`, never `hidden`: a hidden box can still
    be scrolled by the browser (a #hash in the URL, tabbing to a link), which
    would add to the position ride.ts gives the chapters and push them off.
+
+   No `filter` or `backdrop-filter` on anything that moves: Safari works those
+   out on the CPU for every frame, which halved the frame rate on phones.
    ===================================================================== */
 
 .ride { position: relative; --kerb: 23svh; } /* road height; the stage is 100svh tall */
@@ -100,7 +103,6 @@
   bottom: 2.5%;
   width: var(--sw);
   will-change: transform;
-  filter: drop-shadow(0 0 24px rgb(0 0 0 / 0.5));
 }
 .scooter-beam .beam { opacity: 0.9; }
 .wheel { transform-box: fill-box; transform-origin: center; }
@@ -299,10 +301,8 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 .ride.is-revving .bubble-brmm,
 .ride.is-idle[data-pose="wave"] .bubble-talk { opacity: 1; scale: 1; }
 
-/* ---------- motion: idle life, set-piece animations, line boil ---------- */
+/* ---------- motion: idle life, set-piece animations ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  html.js .boil { filter: url(#boil); }
-  .ride.is-paused .boil { filter: none; }
   .ride.is-paused *, .ride.is-paused *::before, .ride.is-paused *::after { animation-play-state: paused !important; }
 
   .puff { transform-box: fill-box; transform-origin: center; animation: puff 1.5s ease-out infinite; opacity: 0; }
@@ -451,6 +451,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 
 /* ---------- HUD ---------- */
 .hud-motion {
+  position: relative;
   display: grid;
   place-items: center;
   width: 2rem;
@@ -461,6 +462,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   color: var(--color-fg);
   pointer-events: auto;
 }
+.hud-motion::after { content: ""; position: absolute; inset: -6px; } /* 44px to tap */
 .hud-motion:hover { border-color: var(--color-lamp); color: var(--color-lamp); }
 .hud-motion svg { width: 0.8rem; height: 0.8rem; }
 .hud-motion .icon-play, .hud-motion[aria-pressed="true"] .icon-pause { display: none; }
@@ -492,7 +494,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 @keyframes hud-in-l { from { opacity: 0; translate: -12px 0; } }
 @keyframes hud-in-r { from { opacity: 0; translate: 12px 0; } }
 @media (prefers-reduced-motion: reduce) { .hud-right { animation: none !important; } }
-.speedo { width: clamp(96px, 9vw, 140px); filter: drop-shadow(0 10px 30px rgb(0 0 0 / 0.6)); }
+.speedo { width: clamp(96px, 9vw, 140px); border-radius: 50%; box-shadow: 0 10px 30px rgb(0 0 0 / 0.6); }
 .hud-paint { display: flex; align-items: center; gap: 0.4rem; padding-bottom: 0.4rem; }
 .swatch {
   width: 18px;
@@ -536,9 +538,8 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   justify-content: space-between;
   gap: 1rem;
   padding: 0.5rem;
-  background: rgb(7 11 22 / 0.85);
+  background: rgb(7 11 22 / 0.94);
   border: 1px solid var(--color-line);
-  backdrop-filter: blur(8px);
 }
 .hud-arrow {
   display: grid;
