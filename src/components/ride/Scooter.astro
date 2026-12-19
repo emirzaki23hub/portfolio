@@ -24,7 +24,7 @@ interface Props {
 const { bubble } = Astro.props;
 const INK = "#0b1020";
 // the owner's riding kit: washed grey-blue utility jacket, black helmet,
-// blue jeans, grey suede-and-mesh runners
+// blue jeans, black runners with a big N on the side
 const JACKET = "#7d8a9b";
 const JACKET_SHADE = "#5b6778";
 const JACKET_LIGHT = "#a7b1bf";
@@ -37,8 +37,8 @@ const HELMET_GLOSS = "#4f5872";
 const JEANS = "#45659a";
 const JEANS_SHADE = "#304a7a";
 const JEANS_LIGHT = "#6d8cbd";
-const SHOE = "#8d939d";
-const SHOE_MESH = "#b8bdc5";
+const SHOE = "#1b1d24";
+const SHOE_MESH = "#333844";
 const SOLE = "#f1f0ea";
 const spokes = [0, 60, 120, 180, 240, 300];
 const wheel = (front: boolean) => (
@@ -153,11 +153,12 @@ const wheel = (front: boolean) => (
     <path d="M142 89 C166 87.5 190 89.5 205 94.5" fill="none" stroke={JEANS_LIGHT} stroke-width="3.2" stroke-opacity=".8" />
     <path d="M150 105 C170 106 190 108 204 108" fill="none" stroke={JEANS_SHADE} stroke-width="2" />
     <path d="M214 114 L222.5 156" fill="none" stroke={JEANS_LIGHT} stroke-width="2.4" stroke-opacity=".7" />
-    {/* grey suede-and-mesh runner, chunky white midsole */}
+    {/* black runner with an N on the side, chunky white midsole */}
     <path d="M205 165 C205 157 227 156 234 163 C240 165.5 242 169 241 172 L205 172 Z" fill={SHOE} />
     <path d="M224 158.8 C229 159.5 232.5 161.3 234 163 C238.5 164.8 240.8 168 240.8 170.6 L226 170.6 Z" fill={SHOE_MESH} stroke="none" />
-    <path d="M211.5 169.5 L218.5 160" stroke="#dfe2e7" stroke-width="2.4" />
-    <path d="M206 160.5 L209.5 157.8" stroke="#5d636e" stroke-width="2.4" />
+    <path d="M213.4 169.2 L215.6 161.4 L220.6 169.2 L222.8 161.4" fill="none" stroke="#f1f0ea" stroke-width="2.3" stroke-linejoin="miter" stroke-linecap="butt" />
+    <path d="M227.5 161.8 L230.5 160.4 M230.5 164 L233.5 162.5" stroke="#8a90a0" stroke-width="1.3" />
+    <path d="M206 160.5 L209.5 157.8" stroke="#4a5060" stroke-width="2.4" />
     <path d="M210 158.6 L226.5 156.4" stroke={JEANS_SHADE} stroke-width="2.2" />
     <path d="M204 171.5 L241.5 171.5 C243 173.5 242 177 238.5 177.8 L205.5 177.8 C203.8 177.8 203.2 176 203.6 174.3 Z" fill={SOLE} stroke-width="2" />
     <path d="M207 174.8 L239 174.8" stroke="#c9ccd3" stroke-width="1.2" />

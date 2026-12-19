@@ -95,10 +95,6 @@ const structured = [
         var root = d.documentElement;
         root.classList.add("js");
         try {
-          var paint = localStorage.getItem("ez-paint");
-          if (paint && /^#[0-9a-f]{6}$/i.test(paint)) root.style.setProperty("--paint", paint);
-        } catch (e) {}
-        try {
           var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
           if (!reduce && !sessionStorage.getItem("ez-intro")) {
             root.classList.add("intro");
@@ -106,12 +102,7 @@ const structured = [
           }
         } catch (e) {}
         d.addEventListener("astro:after-swap", function () {
-          var r = d.documentElement;
-          r.classList.add("js");
-          try {
-            var p = localStorage.getItem("ez-paint");
-            if (p && /^#[0-9a-f]{6}$/i.test(p)) r.style.setProperty("--paint", p);
-          } catch (e) {}
+          d.documentElement.classList.add("js");
         });
       })(document);
     </script>
