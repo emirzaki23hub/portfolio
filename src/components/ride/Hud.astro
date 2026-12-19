@@ -1,0 +1,107 @@
+---
+import type { Chapter } from "@/lib/ride";
+
+interface Props {
+  chapters: Chapter[];
+}
+const { chapters } = Astro.props;
+const n = chapters.length;
+const paints = [
+  { name: "Blu", value: "#2a4f86" },
+  { name: "Verde", value: "#6fc2a8" },
+  { name: "Rosso", value: "#c8372d" },
+  { name: "Giallo", value: "#e2b33a" },
+  { name: "Bianco", value: "#e7e4dc" },
+  { name: "Nero", value: "#2b2f38" },
+];
+
+// Speedometer geometry (0–120 km/h over 240°)
+const C = 60;
+const ang = (v: number) => -120 + (v / 120) * 240;
+const pt = (deg: number, r: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [+(C + r * Math.cos(a)).toFixed(2), +(C + r * Math.sin(a)).toFixed(2)];
+};
+const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
+---
+
+<div class="hud" data-hud style={`--n:${n}`}>
+  <div class="hud-right">
+    <button type="button" class="hud-motion" data-motion aria-pressed="false">
+      <span class="sr-only">Pause animations</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true" class="icon-pause"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" /></svg>
+      <svg viewBox="0 0 16 16" aria-hidden="true" class="icon-play"><path d="M5 3l8 5-8 5z" fill="currentColor" /></svg>
+    </button>
+    <div class="hud-paint" role="group" aria-label="Scooter paint">
+      <span class="label hidden xl:inline">Cat</span>
+      {
+        paints.map((p, i) => (
+          <button type="button" class="swatch" style={`--c:${p.value}`} data-paint={p.value} aria-pressed={i === 0 ? "true" : "false"} title={p.name}>
+            <span class="sr-only">Paint scooter {p.name}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="speedo" aria-hidden="true">
+      <svg viewBox="0 0 120 120" class="block w-full">
+        <circle cx="60" cy="60" r="57" fill="#0b1020" stroke="#c3c9d4" stroke-width="2.5" />
+        {
+          ticks.map((v) => {
+            const major = v % 20 === 0;
+            const [x1, y1] = pt(ang(v), major ? 42 : 46);
+            const [x2, y2] = pt(ang(v), 51);
+            return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={v >= 100 ? "var(--color-speed)" : "#e6eaf2"} stroke-width={major ? 1.6 : 0.8} opacity={major ? 1 : 0.6} />;
+          })
+        }
+        {
+          ticks
+            .filter((v) => v % 20 === 0)
+            .map((v) => {
+              const [x, y] = pt(ang(v), 33);
+              return (
+                <text x={x} y={y} fill="#9aa6bd" font-size="7" font-family="var(--font-mono)" text-anchor="middle" dominant-baseline="central">
+                  {v}
+                </text>
+              );
+            })
+        }
+        <rect x="36" y="66" width="48" height="26" rx="4" fill="#9fb39a" opacity="0.9" />
+        <text x="60" y="78" fill="#18210f" font-size="10" font-family="var(--font-mono)" font-weight="700" text-anchor="middle" data-clock data-clock-format="short">--:--</text>
+        <text x="60" y="88" fill="#18210f" font-size="5.5" font-family="var(--font-mono)" text-anchor="middle" data-odo>ODO 000.0</text>
+        <text x="60" y="56" fill="#9aa6bd" font-size="5" font-family="var(--font-mono)" text-anchor="middle">km/h</text>
+        <g data-speed-needle style="transform-origin:60px 60px;transform:rotate(-120deg)">
+          <line x1="60" y1="60" x2="60" y2="14" stroke="var(--color-speed)" stroke-width="2" stroke-linecap="round" />
+        </g>
+        <circle cx="60" cy="60" r="4" fill="#c3c9d4" />
+      </svg>
+    </div>
+  </div>
+
+  <nav class="hud-timeline" aria-label="Ride chapters">
+    <div class="tl-track" aria-hidden="true">
+      <div class="tl-fill" data-tl-fill></div>
+      <div class="tl-dot" data-tl-dot></div>
+    </div>
+    <ol>
+      {
+        chapters.map((c, k) => (
+          <li>
+            <a href={`#${c.id}`} data-tl-link={k} aria-current={k === 0 ? "step" : undefined}>
+              <span class="block">{c.tl[0]}</span>
+              <span class="block truncate">{c.tl[1]}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <div class="hud-mini">
+    <button type="button" class="hud-arrow" data-step="-1" aria-label="Previous stop">←</button>
+    <p class="label !text-fg">
+      <span data-mini-count>01 / {String(n).padStart(2, "0")}</span> · <span data-mini-label>{chapters[0].tl[1]}</span>
+    </p>
+    <button type="button" class="hud-arrow" data-step="1" aria-label="Next stop">→</button>
+  </div>
+</div>

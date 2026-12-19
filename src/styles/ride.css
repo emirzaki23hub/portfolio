@@ -1,0 +1,645 @@
+/* =====================================================================
+   Night ride: sticky street scene driven by scroll (src/scripts/ride.ts).
+   Without JS or with reduced motion the scene is a static backdrop and the
+   chapters read as a normal page.
+
+   Its boxes clip with `overflow: clip`, never `hidden`: a hidden box can still
+   be scrolled by the browser (a #hash in the URL, tabbing to a link), which
+   would add to the position ride.ts gives the chapters and push them off.
+   ===================================================================== */
+
+.ride { position: relative; --kerb: 23svh; } /* road height; the stage is 100svh tall */
+
+/* The header tucks away while you ride on (ride.ts), so the reading window
+   can use its room; keyboard focus always brings it back. */
+@property --head { syntax: "<length>"; inherits: true; initial-value: 0px; }
+[data-header] { transition: translate 0.35s var(--ease-out-quint), opacity 0.3s; }
+[data-header].is-tucked:not(:focus-within) { translate: 0 -100%; opacity: 0; }
+
+.ride-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  background: linear-gradient(#03060f 0%, #08102a 45%, #141a3a 72%, #2a1d36 100%);
+}
+
+.ride-content { position: relative; z-index: 1; margin-top: -100svh; }
+
+/* ---------- sky ---------- */
+.sky { position: absolute; inset: 0; }
+.stars {
+  position: absolute;
+  inset: 0 auto 30% 0;
+  width: 160vw;
+  background-repeat: repeat;
+  will-change: transform;
+}
+.moon {
+  position: absolute;
+  top: 38%;
+  right: 4vw;
+  width: clamp(40px, 4.4vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fffaf0, #ece2c6 58%, #cbbf9f);
+  box-shadow: 0 0 80px 18px rgb(255 236 190 / 0.14);
+}
+
+/* ---------- parallax layers (endless: JS wraps each by its tile period) ---------- */
+.layer {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  will-change: transform;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}
+.stars { inset: 0 auto 30% 0; background-repeat: repeat; }
+.layer.far { bottom: calc(var(--kerb) + 1%); height: 40%; background-size: auto 100%; }
+.monas { position: absolute; bottom: 0; left: 64vw; height: 100%; }
+.monas-repeat { left: calc(64vw + var(--period, 200vw)); }
+.layer.mid { bottom: var(--kerb); height: 34%; background-size: auto 100%; }
+.road {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--kerb);
+  background: linear-gradient(#3a4360 0 2px, #1b2235 2px 9%, #0a0e19 9%);
+}
+.road::after {
+  content: "";
+  position: absolute;
+  inset: 8% 0 0;
+  background: radial-gradient(ellipse 60% 70% at 30% 0%, rgb(255 198 92 / 0.08), transparent 70%);
+}
+.layer.lamps {
+  bottom: var(--kerb);
+  height: 44%;
+  background-size: auto 100%;
+  background-position: 22vw bottom;
+}
+.layer.lane {
+  bottom: 11%;
+  height: 4px;
+  background-image: repeating-linear-gradient(90deg, rgb(230 234 242 / 0.55) 0 70px, transparent 70px 170px);
+  background-repeat: repeat;
+}
+
+/* ---------- real-world scale ----------
+   The scooter svg is 2.47 m wide (Sprint wheelbase 1.34 m = 195 units), so
+   --m is one metre in px on the rider's lane. Traffic and roadside things are
+   sized in metres from it, a bit smaller the further back they stand. */
+.ride {
+  --sw: clamp(120px, min(16vw, 26svh), 300px);
+  --m: calc(var(--sw) / 2.47);
+  --mk: calc(var(--m) * 0.7); /* the pavement, a little further back */
+}
+.scooter-wrap {
+  position: absolute;
+  left: 5vw;
+  bottom: 2.5%;
+  width: var(--sw);
+  will-change: transform;
+  filter: drop-shadow(0 0 24px rgb(0 0 0 / 0.5));
+}
+.scooter-beam .beam { opacity: 0.9; }
+.wheel { transform-box: fill-box; transform-origin: center; }
+/* U-turn (ride.ts): the side view squashes toward edge-on and mirrors; near
+   head-on it hands over to the front view, which leans into the turn. */
+.scooter-wrap { transform-origin: 50% 100%; }
+.scooter-wrap > :is(.scooter, .scooter-beam) { transform: scaleX(var(--flip, 1)); }
+.scooter-front {
+  position: absolute;
+  top: 0;
+  left: 52.6%; /* the scooter's middle, between the wheels */
+  height: 100%;
+  width: auto;
+  overflow: visible;
+  translate: calc(-50% + var(--fx, 0px)) 0;
+  transform: rotate(var(--lean, 0deg));
+  transform-origin: 50% 89.2%; /* where the tyre meets the road */
+  visibility: hidden;
+}
+.scooter-wrap.is-front .scooter-front { visibility: visible; }
+.scooter-wrap.is-front > :is(.scooter, .scooter-beam) { visibility: hidden; }
+.scooter-front .grad-cap { display: none; }
+:is(.ride, .roadside)[data-pose="grad"] .scooter-front .grad-cap { display: inline; }
+.turn-dust { position: absolute; left: 30%; bottom: 0; width: 46%; height: 12%; pointer-events: none; }
+.turn-dust i {
+  position: absolute;
+  bottom: 0;
+  width: 26%;
+  aspect-ratio: 1.6;
+  border-radius: 50%;
+  background: radial-gradient(rgb(190 198 214 / 0.55), rgb(190 198 214 / 0) 70%);
+  opacity: 0;
+}
+.turn-dust i:nth-child(1) { left: 0; }
+.turn-dust i:nth-child(2) { left: 36%; }
+.turn-dust i:nth-child(3) { left: 72%; }
+
+/* Engine idling while you read: a tiny vibration, and a slow lamp shimmer */
+@keyframes idle { 0%, 100% { translate: 0 0; } 50% { translate: 0 -0.8px; } }
+@keyframes beam-flicker { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.78; } }
+:is(.ride, .roadside).is-idle .scooter { animation: idle 0.14s linear infinite; }
+:is(.ride, .roadside).is-idle .scooter-beam .beam { animation: beam-flicker 2.4s ease-in-out infinite; }
+
+/* ---------- roadside signs ---------- */
+.signs { position: absolute; inset: 0; }
+.sign-slot {
+  --sign-x: 0.4;
+  position: absolute;
+  bottom: calc(var(--kerb) - 1.4%);
+  left: calc(var(--k) * 100vw + var(--sign-x) * 100vw);
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5vw;
+}
+/* ---------- stops: one set piece per chapter (src/components/ride/Stop.astro) ---------- */
+.stop { position: relative; display: flex; flex-direction: column; align-items: center; }
+/* Every set piece is drawn to scale and sized here by its real width in
+   metres (--w), measured from its doors: gate bars 2 m, shop door 2.2 m,
+   roller door 2.4 m, garage shutter 3.2 m, cart wheels 66 cm. */
+.stop-art { display: block; width: calc(var(--w, 6) * var(--mk)); height: auto; overflow: visible; }
+.stop-cart { --w: 4; }
+.stop-gate { --w: 8; }
+.stop-warehouse { --w: 9.4; }
+.stop-shop { --w: 7.6; }
+.stop-tower { --w: 6; }
+.stop-garage { --w: 7.2; }
+.stop-park { --w: 7.8; }
+/* an office is too tall for the screen: above its podium (38%) it fades into the night */
+.stop-tower .stop-art { mask-image: linear-gradient(to top, #000 38.5%, transparent 92%); }
+.svg-sign { font-family: var(--font-sans); font-weight: 800; font-stretch: 110%; }
+.svg-mono { font-family: var(--font-mono); font-weight: 600; letter-spacing: 0.08em; }
+
+/* project structures, each with the real screenshot inside */
+.project-frame { position: relative; width: calc(6.8 * var(--mk)); aspect-ratio: 4 / 3; }
+.project-frame .stop-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.project-shot { position: absolute; display: block; overflow: hidden; background: #0d1323; pointer-events: auto; }
+.is-billboard .project-shot { left: 6.5%; top: 8.5%; width: 87%; height: 67%; }
+.is-baliho .project-shot { left: 10%; top: 19.3%; width: 80%; height: 58%; }
+.is-tank .project-shot { left: 17%; top: 15.5%; width: 66%; height: 55%; border-radius: 4px; }
+.is-halte .project-shot { left: 14.5%; top: 20.5%; width: 71%; height: 59%; border-radius: 4px; }
+.project-shot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 226 160 / 0.18), transparent 45%);
+}
+.project-frame .view {
+  position: absolute;
+  z-index: 2;
+  right: -4%;
+  top: 40%;
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 4.6vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #070b16;
+  border: 2.5px solid #0b1020;
+  box-shadow: 0 0 0 2px #e6eaf2;
+  color: #e6eaf2;
+  font: 700 0.6875rem/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  transition: transform 0.3s var(--ease-out-quint), background-color 0.2s, color 0.2s;
+}
+.project-frame .view:hover { transform: scale(1.12) rotate(-6deg); background: var(--color-lamp); color: #070b16; }
+
+.stop-garage .neon {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 16.7%; /* the middle of the fascia board */
+  translate: -50% -50%;
+  white-space: nowrap;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 125%;
+  font-size: calc(0.6 * var(--mk)); /* letters ~45 cm tall on the fascia */
+  letter-spacing: 0.08em;
+  color: #ffe0ec;
+  text-shadow: 0 0 6px #ff7ab3, 0 0 22px #ff4d8a, 0 0 48px rgb(255 77 138 / 0.6);
+}
+
+/* ---------- traffic in the far lane ---------- */
+.traffic { position: absolute; inset: 0; pointer-events: none; }
+.car { position: absolute; left: 0; bottom: 12.5%; will-change: transform; }
+/* every car svg is 2.5 m tall (Traffic.astro), the far lane is a little further back */
+.car svg { display: block; width: auto; height: calc(2.5 * var(--m) * 0.92); }
+html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
+
+/* ---------- the rider's poses (set per stop by ride.ts, only while parked) ---------- */
+.scooter .arm, .scooter .head-off, .scooter .grad-cap, .scooter .rack-helmet { display: none; }
+.scooter [data-arm="ride"] { display: inline; }
+:is(.ride, .roadside).is-idle:is([data-pose="wave"], [data-pose="point"], [data-pose="wrench"]) .scooter [data-arm="ride"] { display: none; }
+:is(.ride, .roadside).is-idle[data-pose="wave"] .scooter [data-arm="wave"],
+:is(.ride, .roadside).is-idle[data-pose="point"] .scooter [data-arm="point"],
+:is(.ride, .roadside).is-idle[data-pose="wrench"] .scooter [data-arm="wrench"] { display: inline; }
+:is(.ride, .roadside).is-idle[data-pose="wave"] .scooter .head-on { display: none; }
+:is(.ride, .roadside).is-idle[data-pose="wave"] .scooter :is(.head-off, .rack-helmet) { display: inline; }
+:is(.ride, .roadside)[data-pose="grad"] .scooter .grad-cap { display: inline; }
+
+.scooter-beam { position: absolute; inset: 0; width: 100%; overflow: visible; pointer-events: none; }
+
+.bubble {
+  position: absolute;
+  z-index: 2;
+  padding: 0.35em 0.7em;
+  border: 2.5px solid #0b1020;
+  border-radius: 999px;
+  background: #fffdf4;
+  color: #0b1020;
+  font-weight: 900;
+  font-style: italic;
+  font-stretch: 110%;
+  font-size: clamp(0.8rem, 0.55rem + 0.7vw, 1.25rem);
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 #0b1020;
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.2s, scale 0.35s var(--ease-out-quint);
+  pointer-events: none;
+}
+.bubble-brmm { left: -6%; bottom: 22%; rotate: -8deg; background: #ffc65c; }
+.bubble-talk { left: 49%; top: -32%; rotate: 4deg; } /* tail clear of the waving hand */
+.bubble-bye { left: 34%; top: -26%; rotate: -5deg; background: #7cc4ff; }
+.bubble-bye::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border-right: 2.5px solid #0b1020;
+  border-bottom: 2.5px solid #0b1020;
+  rotate: 45deg;
+}
+:is(.bubble-talk, .bubble-note)::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border-right: 2.5px solid #0b1020;
+  border-bottom: 2.5px solid #0b1020;
+  rotate: 45deg;
+}
+/* facing left after a U-turn: bubbles swap sides */
+.ride.is-left .bubble-brmm { left: auto; right: -6%; rotate: 8deg; }
+.ride.is-left .bubble-talk { left: auto; right: 49%; rotate: -4deg; }
+.ride.is-left .bubble-talk::after { left: auto; right: 18%; }
+.ride.is-leaving .bubble-bye,
+.ride.is-revving .bubble-brmm,
+.ride.is-idle[data-pose="wave"] .bubble-talk { opacity: 1; scale: 1; }
+
+/* ---------- motion: idle life, set-piece animations, line boil ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .boil { filter: url(#boil); }
+  .ride.is-paused .boil { filter: none; }
+  .ride.is-paused *, .ride.is-paused *::before, .ride.is-paused *::after { animation-play-state: paused !important; }
+
+  .puff { transform-box: fill-box; transform-origin: center; animation: puff 1.5s ease-out infinite; opacity: 0; }
+  .puff:nth-child(2) { animation-delay: 0.5s; }
+  .puff:nth-child(3) { animation-delay: 1s; }
+  .scooter-wrap.is-skid .turn-dust i { animation: dust 0.8s ease-out; }
+  .ride.is-leaving .puff { animation-duration: 0.45s; }
+  .scooter-wrap.is-skid .turn-dust i:nth-child(2) { animation-delay: 0.08s; }
+  .scooter-wrap.is-skid .turn-dust i:nth-child(3) { animation-delay: 0.16s; }
+  .scooter-wrap.is-front .head-glare { animation: glare 0.5s ease-out; }
+  .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+  [data-arm="wave"] .forearm { transform-box: view-box; transform-origin: 187px 38px; animation: wave 0.5s ease-in-out infinite alternate; }
+  [data-arm="wrench"] .forearm { transform-box: view-box; transform-origin: 186px 36px; animation: twist 0.7s ease-in-out infinite alternate; }
+  .tassel { transform-box: view-box; transform-origin: 172px -14px; animation: sway 1.2s ease-in-out infinite alternate; }
+  .ride.is-revving .scooter { animation: engine-rev 0.09s linear infinite; }
+  .head-glow { animation: beam-flicker 2.4s ease-in-out infinite; }
+
+  .car > svg { animation: bump 0.36s ease-in-out infinite alternate; }
+
+  .steam path { animation: steam 2.4s ease-in-out infinite; opacity: 0; }
+  .steam path:nth-child(2) { animation-delay: 0.8s; }
+  .steam path:nth-child(3) { animation-delay: 1.6s; }
+  .flame { transform-box: fill-box; transform-origin: bottom; animation: flame 0.18s ease-in-out infinite alternate; }
+  .lamp-glow { animation: glow 3s ease-in-out infinite alternate; }
+
+  .toga { transform: translate(150px, 84px); }
+  .is-here .toga { animation: toss 2.8s cubic-bezier(0.3, 0.7, 0.4, 1) infinite; }
+  .laser { transform: translateY(130px); animation: scan 1.4s ease-in-out infinite alternate; }
+  .beep { animation: beep 1.4s steps(1) infinite; }
+  .receipt { transform-box: fill-box; transform-origin: bottom; animation: print 2.2s ease-out infinite; }
+  .neon-blink { animation: blink-on 1.6s steps(1) infinite; }
+  .code-blink { animation: blink-on 2.8s steps(1) infinite; }
+  .spot { opacity: 0; }
+  .is-here .spot { animation: spot-on 0.01s 0.15s forwards; }
+  .is-here .spot:nth-child(2) { animation-delay: 0.4s; }
+  .is-here .spot:nth-child(3) { animation-delay: 0.65s; }
+  .needle { transform-box: view-box; transform-origin: 320px 256px; animation: needle 1.8s ease-in-out infinite alternate; }
+  .stop-garage .neon { opacity: 0.15; }
+  .is-here .stop-garage .neon { animation: neon-on 1.4s forwards, neon-hum 3s 1.4s infinite; }
+}
+@keyframes dust { 0% { opacity: 1; scale: 0.4; } 100% { opacity: 0; scale: 1.6; translate: 0 -30%; } }
+@keyframes glare { from { opacity: 0.4; } }
+@keyframes puff { 0% { opacity: 0.55; transform: translate(0, 0) scale(0.5); } 100% { opacity: 0; transform: translate(-34px, -14px) scale(2.8); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+@keyframes twist { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+@keyframes sway { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+@keyframes engine-rev { 0%, 100% { translate: 0 0; } 50% { translate: 0.6px -1.4px; } }
+@keyframes bump { from { translate: 0 0; } to { translate: 0 -1.5px; } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes flame { from { transform: scaleY(0.8); } to { transform: scaleY(1.25); } }
+@keyframes glow { from { opacity: 0.6; } to { opacity: 1; } }
+@keyframes toss {
+  0% { transform: translate(150px, 84px) rotate(0); }
+  45% { transform: translate(176px, 47px) rotate(300deg); }
+  55% { transform: translate(182px, 46px) rotate(360deg); }
+  100% { transform: translate(150px, 84px) rotate(720deg); }
+}
+@keyframes scan { from { transform: translateY(128px); } to { transform: translateY(196px); } }
+@keyframes beep { 0%, 60% { opacity: 0; } 61%, 100% { opacity: 1; } }
+@keyframes print { 0% { transform: scaleY(0.15); } 70%, 100% { transform: scaleY(1); } }
+@keyframes blink-on { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.25; } }
+@keyframes spot-on { to { opacity: 0.2; } }
+@keyframes needle { from { transform: rotate(-30deg); } to { transform: rotate(40deg); } }
+@keyframes neon-on {
+  0%, 9% { opacity: 0.15; } 10%, 16% { opacity: 1; } 17%, 30% { opacity: 0.2; } 31%, 36% { opacity: 1; }
+  37%, 55% { opacity: 0.3; } 56%, 100% { opacity: 1; }
+}
+@keyframes neon-hum { 0%, 100% { opacity: 1; } 48% { opacity: 0.86; } 50% { opacity: 0.5; } 52% { opacity: 0.9; } }
+
+.km-post {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 28px;
+  height: 58px;
+  padding-bottom: 6px;
+  border-radius: 12px 12px 2px 2px;
+  background: linear-gradient(#d23b2f 0 32%, #f1f1ee 32%);
+  color: #070b16;
+  font: 700 0.6875rem/1 var(--font-mono);
+}
+.km-post span { font-size: 0.5rem; }
+
+/* ---------- chapters: comic captions ----------
+   The comic look itself is in comic.css; here is the layout, and each
+   chapter's own accent colour. */
+.chapter {
+  --accent: var(--color-lamp);
+  position: relative;
+  min-height: 100svh;
+  padding-top: calc(var(--header-h) + 5svh);
+  padding-bottom: 46svh;
+  pointer-events: none;
+}
+.chapter[data-kind="edu"] { --accent: var(--color-data); }
+.chapter[data-kind="project"], .chapter[data-kind="garage"] { --accent: #ff7ab3; }
+.chapter[data-kind="park"] { --accent: #7cc4ff; }
+.chapter :is(a, button, .chapter-side) { pointer-events: auto; }
+.chapter-inner { display: grid; gap: 2rem; align-items: start; }
+.chapter-main { display: grid; justify-items: start; gap: 1.1rem; }
+@media (min-width: 64rem) {
+  .chapter { padding-bottom: 0; }
+  .chapter-inner { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .chapter-main { grid-column: 1 / span 6; }
+  .chapter-side { grid-column: 8 / span 5; padding-top: clamp(0rem, (100svh - 46rem) * 0.3, 2.5rem); }
+  /* a job's list gets half the page, so its longest one fits a laptop window */
+  .chapter[data-kind="job"] .chapter-side { grid-column: 7 / span 6; }
+  /* the toolkit is long: a wide panel keeps all of it in the window at the stop */
+  .chapter[data-kind="garage"] .chapter-main { grid-column: 1 / span 5; }
+  .chapter[data-kind="garage"] .ch-title { font-size: clamp(2.6rem, min(1.6rem + 4.4vw, 15svh), 6.1rem); }
+  .chapter-side-wide { grid-column: 6 / span 7; padding-top: 0; }
+  /* opening, projects and contact fit a short window: the actions sit beside the title */
+  .chapter-side.is-low { align-self: end; padding-top: 0; }
+}
+.chapter-side.is-low { display: grid; justify-items: start; gap: 1rem; }
+/* the few free-floating labels keep a soft night glow */
+.chapter .label { text-shadow: 0 1px 2px rgb(3 6 15 / 0.9), 0 0 18px rgb(3 6 15 / 0.85); }
+
+/* lettering sizes (the look is .lettering in comic.css) */
+.ch-name, .ch-years, .ch-title { margin-block: 0.08em 0.12em; }
+.ch-name {
+  font-stretch: 125%;
+  text-transform: uppercase;
+  font-size: clamp(2.2rem, min(1rem + 4.4vw, 9.5svh), 6rem);
+  line-height: 0.92;
+  letter-spacing: -0.01em;
+}
+.ch-years, .ch-title {
+  font-stretch: 72%;
+  font-size: clamp(2.6rem, min(1.6rem + 5vw, 15svh), 7.5rem);
+  line-height: 0.9;
+}
+.ch-title { text-transform: uppercase; }
+
+/* Live ride: each piece pops in after the one before as its chapter comes
+   into the reading window (ride.ts adds .is-in). The first chapter pops on
+   load by itself, so it never waits for the script. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .chapter[data-kind="intro"] .pop { animation: cap-pop 0.55s ease-out both; animation-delay: calc(0.1s + var(--i, 0) * 90ms); }
+  .ride.is-live .chapter:not([data-kind="intro"], .is-in) .pop { opacity: 0; }
+  .ride.is-live .chapter.is-in:not([data-kind="intro"]) .pop { animation: cap-pop 0.5s ease-out both; animation-delay: calc(var(--i, 0) * 80ms); }
+  .ride.is-paused .pop { animation: none !important; opacity: 1 !important; }
+}
+
+/* ---------- HUD ---------- */
+.hud-motion {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: rgb(7 11 22 / 0.7);
+  color: var(--color-fg);
+  pointer-events: auto;
+}
+.hud-motion:hover { border-color: var(--color-lamp); color: var(--color-lamp); }
+.hud-motion svg { width: 0.8rem; height: 0.8rem; }
+.hud-motion .icon-play, .hud-motion[aria-pressed="true"] .icon-pause { display: none; }
+.hud-motion[aria-pressed="true"] .icon-play { display: block; }
+@media (prefers-reduced-motion: reduce) { .hud-motion { display: none; } }
+
+.hud {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  padding: 0 var(--gutter) 1rem;
+  pointer-events: none;
+  transition: opacity 0.4s, visibility 0.4s;
+}
+.hud.is-hidden { opacity: 0; visibility: hidden; }
+.hud :is(a, button) { pointer-events: auto; }
+
+.hud-right {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 5.5rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+/* after a U-turn the scooter rides on the right, so the gauges swap to the left */
+.hud.is-left .hud-right { right: auto; left: var(--gutter); flex-direction: row-reverse; animation: hud-in-l 0.35s ease-out; }
+.hud:not(.is-left) .hud-right { animation: hud-in-r 0.35s ease-out; }
+@keyframes hud-in-l { from { opacity: 0; translate: -12px 0; } }
+@keyframes hud-in-r { from { opacity: 0; translate: 12px 0; } }
+@media (prefers-reduced-motion: reduce) { .hud-right { animation: none !important; } }
+.speedo { width: clamp(96px, 9vw, 140px); filter: drop-shadow(0 10px 30px rgb(0 0 0 / 0.6)); }
+.hud-paint { display: flex; align-items: center; gap: 0.4rem; padding-bottom: 0.4rem; }
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c);
+  border: 2px solid rgb(230 234 242 / 0.35);
+  transition: transform 0.2s;
+}
+.swatch:hover { transform: scale(1.15); }
+.swatch[aria-pressed="true"] { border-color: var(--color-lamp); transform: scale(1.15); }
+
+.hud-timeline { display: none; }
+.tl-track { position: relative; height: 1px; background: var(--color-line); }
+.tl-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--color-fg); }
+.tl-dot {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-lamp);
+  box-shadow: 0 0 12px var(--color-lamp);
+}
+.hud-timeline ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: 0.75rem; }
+.hud-timeline a {
+  display: block;
+  padding: 0 0.25rem;
+  text-align: center;
+  font: 0.6875rem/1.35 var(--font-mono);
+  color: var(--color-dim);
+  transition: color 0.2s;
+}
+.hud-timeline a:hover, .hud-timeline a[aria-current] { color: var(--color-fg); }
+.hud-timeline a[aria-current] span:last-child { font-weight: 700; }
+
+.hud-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem;
+  background: rgb(7 11 22 / 0.85);
+  border: 1px solid var(--color-line);
+  backdrop-filter: blur(8px);
+}
+.hud-arrow {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  color: var(--color-fg);
+}
+.hud-arrow:hover { border-color: var(--color-lamp); color: var(--color-lamp); }
+
+@media (min-width: 64rem) {
+  .hud-timeline { display: block; }
+  .hud-mini { display: none; }
+}
+@media (max-width: 63.99rem) {
+  .hud-right { bottom: 5rem; }
+  .hud-paint { display: none; }
+}
+
+.ride-exit { position: absolute; top: 0; left: 0; width: 0; height: var(--exit, 0px); visibility: hidden; pointer-events: none; }
+
+/* Reduced motion / no JS: keep the scene still, hide signs that would sit off-screen */
+html:not(.js) .sign-slot:not(:first-child),
+.ride.is-static .sign-slot:not(:first-child) { display: none; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 63.99rem) {
+  .ride { --sw: clamp(84px, min(36vw, 18.5svh), 220px); --kerb: 27svh; }
+  .scooter-wrap { bottom: 11%; left: 3vw; }
+  .layer.lane { bottom: 16%; }
+  .speedo { width: 76px; }
+  .hud-right { bottom: 5.25rem; }
+  .sign-slot { --sign-x: 0.25; }
+  /* the wide buildings fill a phone screen: centre them in it */
+  :is(.stop-gate, .stop-warehouse, .stop-shop, .stop-garage, .stop-park) { margin-left: calc(26vw - var(--w) * var(--mk) / 2); }
+  .car { bottom: 19%; }
+}
+
+/* =====================================================================
+   Live mode (JS + motion allowed): the scene is pinned and the chapters
+   run like a teleprompter in a reading window above the road. Text is
+   never faded out: it moves with the scroll (about half speed), synced so
+   each chapter is in the window when its roadside sign passes the rider.
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .ride {
+    --seg: 150svh;
+    --exit: 35svh; /* after the last stop: the rider says goodbye and rides off */
+    --win-b: 52svh; /* bottom of the reading window */
+    /* height left for roadside stops under the reading window, from their base */
+    --budget: calc(100svh - var(--win-b) - var(--kerb) + 1.4svh);
+    height: calc((var(--n) - 1) * var(--seg) + 100svh + var(--exit));
+  }
+  /* Buildings never stand behind the text: they are drawn at most 3.45 m tall
+     (Stop.astro), which is what the budget holds at this scale. Only the office
+     tower goes on up, so it fades out there, and billboards are built lower. */
+  html.js .stop-tower .stop-art {
+    -webkit-mask-image: linear-gradient(to top, #000 38.5%, transparent clamp(39%, var(--budget), 92%));
+    mask-image: linear-gradient(to top, #000 38.5%, transparent clamp(39%, var(--budget), 92%));
+  }
+  html.js .project-frame { width: min(calc(6.8 * var(--mk)), calc((var(--budget) - 1svh) * 4 / 3)); }
+  html.js .ride-content {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+    pointer-events: none;
+  }
+  /* a soft night scrim behind the reading window (not a box) */
+  html.js .ride-content::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--win-b) + 8svh);
+    background: linear-gradient(rgb(3 6 15 / 0.7), rgb(3 6 15 / 0.35) 60%, transparent);
+    pointer-events: none;
+  }
+  html.js .ride { --head: var(--header-h); transition: --head 0.35s var(--ease-out-quint); }
+  html.js .ride.is-tucked { --head: 0px; }
+  html.js .ride-window {
+    position: absolute;
+    inset: var(--head) 0 auto 0;
+    height: calc(var(--win-b) - var(--head));
+    overflow: clip;
+    mask-image: linear-gradient(transparent 0, #000 1.1rem, #000 92%, transparent 100%);
+  }
+  html.js .ride-track { position: relative; will-change: transform; }
+  html.js .chapter { min-height: 0; padding-top: 4svh; padding-bottom: 18svh; }
+  html.js .chapter[data-kind="intro"] { padding-top: 2.5svh; }
+  html.js .sign-slot { left: 0; transform: translate3d(calc((var(--k) + var(--sign-x)) * 100vw), 0, 0); will-change: transform; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+  html.js .ride { --seg: 130svh; --win-b: 56svh; }
+  html.js .chapter { padding-bottom: 12svh; }
+  /* the opening's Start button belongs on the first screen of a phone */
+  html.js .chapter[data-kind="intro"] { padding-top: max(1.1rem, 2svh); }
+  html.js .chapter-inner { gap: 1.2rem; }
+  .chapter .btn { min-height: 2.75rem; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) and (max-height: 45rem) {
+  html.js .chapter[data-kind="intro"] .cap-body { display: none; }
+}

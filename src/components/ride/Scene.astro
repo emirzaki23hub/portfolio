@@ -1,0 +1,60 @@
+---
+import SceneDefs from "./SceneDefs.astro";
+import Scooter from "./Scooter.astro";
+import Monas from "./Monas.astro";
+import Stop from "./Stop.astro";
+import Traffic from "./Traffic.astro";
+import type { Chapter } from "@/lib/ride";
+import { buildingsTile, lampTile, skylineTile, starsTile } from "@/lib/scene";
+
+interface Props {
+  chapters: Chapter[];
+}
+const { chapters } = Astro.props;
+const n = chapters.length;
+const seen: Record<string, number> = {};
+const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
+---
+
+{/*
+  Endless road: every scenery layer is a repeating tile. src/scripts/ride.ts
+  moves each one by (distance travelled × parallax factor) modulo its tile
+  period, so the city keeps rolling forward whichever way you scroll.
+  data-tile="w h" = tile size of a background scaled to the layer height;
+  data-period = fixed period in px.
+*/}
+<div class="ride-stage" aria-hidden="true" style={`--n:${n}`}>
+  <SceneDefs />
+  <div class="sky">
+    <div class="stars layer" data-layer="0.03" data-period="900" style={`background-image:${starsTile()}`}></div>
+    <div class="moon"></div>
+  </div>
+
+  <div class="layer far" data-layer="0.12" data-tile="1600 360" style={`background-image:${skylineTile()}`}>
+    <div class="monas"><Monas /></div>
+    <div class="monas monas-repeat"><Monas /></div>
+  </div>
+  <div class="layer mid" data-layer="0.4" data-tile="1600 420" style={`background-image:${buildingsTile()}`}></div>
+
+  <div class="road"></div>
+
+  <div class="layer lamps" data-layer="1" data-tile="640 420" style={`background-image:${lampTile()}`}></div>
+
+  <div class="signs" data-signs>
+    {
+      chapters.map((c, k) => (
+        <div class="sign-slot" style={`--k:${k}`} data-sign={k} data-kind={c.kind}>
+          <Stop chapter={c} k={k} nth={nth[k]} />
+        </div>
+      ))
+    }
+  </div>
+
+  <Traffic />
+
+  <div class="layer lane" data-layer="1" data-period="170"></div>
+
+  <div class="scooter-wrap" data-scooter-wrap>
+    <Scooter />
+  </div>
+</div>

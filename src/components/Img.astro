@@ -1,0 +1,18 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+/** astro:assets <Image> for either a local import or a remote (Strapi) URL. */
+interface Props {
+  src: ImageMetadata | string;
+  alt: string;
+  widths: number[];
+  sizes: string;
+  class?: string;
+  loading?: "eager" | "lazy";
+  fetchpriority?: "high" | "low" | "auto";
+}
+const { src, ...rest } = Astro.props;
+---
+
+{typeof src === "string" ? <Image src={src} inferSize {...rest} /> : <Image src={src} {...rest} />}

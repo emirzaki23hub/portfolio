@@ -1,0 +1,59 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import NightSky from "@/components/NightSky.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import RoadStrip from "@/components/ride/RoadStrip.astro";
+import { getPortfolioData } from "@/lib/strapi";
+import { projectStops } from "@/lib/ride";
+import "@/styles/pages.css";
+
+const data = await getPortfolioData();
+const { projects } = data;
+const categories = [...new Set(projects.map((p) => p.category))];
+const stops = projectStops(data);
+const kms = [...stops.values()].map((s) => s.km.replace("KM ", ""));
+---
+
+<Layout
+  title="Work | Emirzaki, Front-End Developer"
+  description={`Selected front-end projects by Muhammad Emirzaki: ${projects.map((p) => p.title).join(", ")}.`}
+>
+  <div class="night-page comic" style="--accent:#ff7ab3">
+    <NightSky />
+    <div class="container-x page-head">
+      <p class="cap-tag pop-load" style="--i:0">
+        <span class="ch-km">KM {kms[0]}–{kms[kms.length - 1]}</span>
+        <span>{projects.length} projects</span>
+      </p>
+      <h1 class="page-title lettering pop-load" style="--i:1">Work along the road</h1>
+      <p class="cap cap-sub is-lead pop-load" style="--i:2">
+        Every billboard from the ride, up close: what it is, what I built and the stack behind it.
+      </p>
+    </div>
+
+    <section class="container-x" aria-label="Projects">
+      {
+        categories.length > 1 && (
+          <div class="js-only filters" role="group" aria-label="Filter by category" data-filter>
+            <button type="button" class="btn" aria-pressed="true" data-filter-value="all">All</button>
+            {categories.map((c) => (
+              <button type="button" class="btn" aria-pressed="false" data-filter-value={c}>{c}</button>
+            ))}
+            <p class="label" role="status" data-filter-status></p>
+          </div>
+        )
+      }
+      <ul class="comic-page">
+        {
+          projects.map((project, i) => (
+            <li data-category={project.category}>
+              <ProjectCard project={project} index={i} km={stops.get(project.id)?.km} eager={i === 0} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <RoadStrip pose="point" bubble="Pick a billboard!" />
+  </div>
+</Layout>

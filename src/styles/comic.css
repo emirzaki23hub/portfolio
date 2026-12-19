@@ -1,0 +1,133 @@
+/* =====================================================================
+   The comic look, shared by the ride and every other page: narration
+   tags, lettering, caption boxes, stickers and buttons, all in the same
+   ink as the rider's speech bubbles. --accent is set per chapter/page.
+   ===================================================================== */
+:root {
+  --paper: #fff6dc;
+  --ink: #0b1020;
+}
+.comic { --accent: var(--color-lamp); }
+
+/* ---------- lettering: paper letters, ink outline, hard accent drop ---------- */
+.lettering {
+  color: var(--paper);
+  -webkit-text-stroke: 0.07em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.045em 0.05em 0 var(--accent), 0.07em 0.08em 0 var(--ink);
+  font-weight: 800;
+}
+
+/* ---------- narration tag: where we are on the ride ---------- */
+.cap-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.25em 0.75em 0.25em 0.25em;
+  border: 2.5px solid var(--ink);
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font: 700 0.75rem/1.2 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: none;
+  rotate: -1.5deg;
+}
+.cap-tag.is-small { padding-left: 0.75em; rotate: 1deg; }
+.ch-km { padding: 0.3em 0.5em; background: var(--ink); color: var(--paper); }
+
+/* ---------- caption boxes ---------- */
+.cap {
+  display: block;
+  width: fit-content;
+  max-width: min(100%, 36rem);
+  padding: 0.6em 0.9em;
+  border: 2.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  text-shadow: none;
+  rotate: var(--tilt, 0deg);
+}
+.cap-sub { --tilt: 0.5deg; max-width: min(100%, 40rem); font-weight: 700; font-size: 1.0625rem; line-height: 1.35; }
+.cap-sub.is-lead { font-size: clamp(1.0625rem, 0.9rem + 0.5vw, 1.35rem); font-weight: 600; }
+.cap-body { --tilt: -0.5deg; margin-left: clamp(0.5rem, 2vw, 1.5rem); font-size: 0.9375rem; line-height: 1.55; color: #252b3b; }
+.cap-list { display: grid; justify-items: start; gap: 0.65rem; margin-top: 0.9rem; }
+.cap-list .cap { padding: 0.5em 0.8em; font-size: 0.9375rem; line-height: 1.45; }
+.cap-list .cap:nth-child(odd) { --tilt: -0.6deg; }
+.cap-list .cap:nth-child(even) { --tilt: 0.5deg; margin-left: 0.8rem; }
+
+/* ---------- stickers: stack and skills ---------- */
+.stickers { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+:is(.chapter, .comic) .chip {
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-weight: 600;
+  text-shadow: none;
+  rotate: var(--r, 0deg);
+}
+:is(.chapter, .comic) .chip:nth-child(3n + 1) { --r: -1.5deg; }
+:is(.chapter, .comic) .chip:nth-child(3n + 2) { --r: 1.2deg; }
+
+/* ---------- buttons, pressed into the page ---------- */
+.cap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1rem; margin-top: 0.4rem; }
+:is(.chapter, .comic) .btn {
+  border: 2.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-weight: 700;
+  text-shadow: none;
+  transition: translate 0.15s var(--ease-out-quint), box-shadow 0.15s var(--ease-out-quint), background-color 0.2s;
+}
+:is(.chapter, .comic) :is(.btn-primary, .btn[aria-pressed="true"]) { background: var(--accent); }
+:is(.chapter, .comic) .btn:hover { border-color: var(--ink); background: #fff; translate: -2px -2px; box-shadow: 6px 6px 0 var(--ink); }
+:is(.chapter, .comic) .btn:active { transform: none; translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+:is(.chapter, .comic) .btn .text-dim { color: inherit; }
+
+.cap-email {
+  --tilt: -0.8deg;
+  font-weight: 800;
+  font-size: clamp(1.05rem, 0.8rem + 1vw, 1.6rem);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.2em;
+  word-break: break-all;
+}
+.cap-email:hover { text-decoration-color: var(--ink); }
+
+/* ---------- one framed panel (the workshop's skills) ---------- */
+.cap-panel {
+  border: 2.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  rotate: 0.4deg;
+}
+.cap-panel > div { display: grid; gap: 0.4rem 0.6rem; padding: clamp(0.3rem, 1svh, 0.7rem) 0.8rem; }
+.cap-panel > div + div { border-top: 2px dashed rgb(11 16 32 / 0.3); }
+.cap-panel dt { padding-top: 0.5em; font: 700 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; text-shadow: none; }
+.cap-panel ul { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cap-panel .chip { gap: 0.4rem; padding: 0.2rem 0.5rem; background: #fff; box-shadow: 1.5px 1.5px 0 var(--ink); line-height: 1.35; }
+@media (min-width: 40rem) { .cap-panel > div { grid-template-columns: 7.2rem 1fr; } }
+
+/* ---------- pop in, one piece after another (--i) ---------- */
+@keyframes cap-pop {
+  0% { opacity: 0; scale: 0.5; }
+  55% { opacity: 1; scale: 1.07; }
+  78% { scale: 0.98; }
+  100% { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop { transform-origin: 12% 85%; }
+  /* on load, for what is on screen straight away: pure CSS, no script */
+  .pop-load { transform-origin: 12% 85%; animation: cap-pop 0.55s ease-out both; animation-delay: calc(0.1s + var(--i, 0) * 90ms); }
+  html.intro .pop-load { animation-delay: calc(0.95s + var(--i, 0) * 90ms); }
+  /* further down: when it scrolls into view (app.ts adds .is-in) */
+  html.js .pop[data-reveal] { opacity: 0; transform: none; transition: none; }
+  html.js .pop[data-reveal].is-in { opacity: 1; animation: cap-pop 0.5s ease-out both; animation-delay: calc(var(--i, 0) * 80ms); }
+}

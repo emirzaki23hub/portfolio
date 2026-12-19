@@ -1,0 +1,28 @@
+---
+/**
+ * A stretch of the ride's road for the foot of other pages: the same skyline,
+ * lamps and real-world scale, with the scooter riding in and parking when it
+ * scrolls into view. Anything slotted in stands on the pavement as a prop.
+ */
+import "@/styles/ride.css";
+import SceneDefs from "./SceneDefs.astro";
+import Scooter from "./Scooter.astro";
+import { buildingsTile, lampTile, skylineTile } from "@/lib/scene";
+
+interface Props {
+  pose?: "ride" | "point" | "wave";
+  bubble?: string;
+}
+const { pose = "ride", bubble } = Astro.props;
+---
+
+<div class="roadside is-idle" data-pose={pose} data-reveal aria-hidden="true">
+  <SceneDefs />
+  <div class="rs-far" style={`background-image:${skylineTile()}`}></div>
+  <div class="rs-mid" style={`background-image:${buildingsTile()}`}></div>
+  <div class="rs-road"></div>
+  <div class="rs-lamps" style={`background-image:${lampTile()}`}></div>
+  <div class="rs-prop"><slot /></div>
+  <div class="rs-lane"></div>
+  <div class="scooter-wrap"><Scooter bubble={bubble} /></div>
+</div>

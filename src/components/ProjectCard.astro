@@ -1,0 +1,46 @@
+---
+/** A project as a comic panel: the screenshot is the art, the text its captions. */
+import Img from "@/components/Img.astro";
+import type { Project } from "@/data";
+import { resolveImage } from "@/lib/images";
+import { pad } from "@/lib/site";
+
+interface Props {
+  project: Project;
+  index: number;
+  /** its kilometre on the ride, e.g. "KM 05" */
+  km?: string;
+  eager?: boolean;
+}
+const { project, index, km, eager = false } = Astro.props;
+const src = resolveImage(project.image);
+const no = `P/${pad(index + 1)}`;
+---
+
+<article class="panel" data-reveal style={`--i:${index % 2}`}>
+  <div class="panel-art">
+    {
+      src && (
+        <Img
+          src={src}
+          alt=""
+          widths={[480, 800, 1200]}
+          sizes="(min-width: 48rem) 58vw, 100vw"
+          loading={eager ? "eager" : "lazy"}
+          fetchpriority={index === 0 ? "high" : undefined}
+        />
+      )
+    }
+  </div>
+  <p class="cap-tag panel-tag">
+    <span class="ch-km">{km ?? no}</span>
+    <span>{km ? `${no} · ` : ""}{project.category}</span>
+  </p>
+  <div class="panel-text">
+    <h2 class="panel-title lettering"><a href={`/work/${project.id}/`}>{project.title}</a></h2>
+    {project.description && <p class="cap">{project.description}</p>}
+    <ul class="stickers" aria-label="Stack">
+      {project.tech.slice(0, 4).map((t) => <li class="chip">{t}</li>)}
+    </ul>
+  </div>
+</article>

@@ -1,11 +1,18 @@
+export type ProjectCategory = 'Frontend' | 'Fullstack' | 'Creative';
+
 export interface Project {
+  /** URL slug, used for /work/[slug]/ */
   id: string;
   title: string;
-  description: string;
+  /** One line under the title; a project without one shows just its stack */
+  description?: string;
   longDescription?: string;
+  /** Remote URL (Strapi/MinIO) or a file name in src/assets/projects/ */
   image?: string;
   tech: string[];
-  category: 'Frontend' | 'Fullstack' | 'Creative';
+  category: ProjectCategory;
+  year?: string;
+  role?: string;
   liveUrl?: string;
   githubUrl?: string;
   featured: boolean;
@@ -13,8 +20,9 @@ export interface Project {
 
 export interface Skill {
   name: string;
-  category: 'Frontend' | 'Backend' | 'Design & Tools' | 'Core Concepts';
-  level: number; // 1-5
+  category: 'Frontend' | 'Backend' | 'Infra' | 'Design & Tools' | 'Core Concepts';
+  /** 1-5; omitted when the source has no level */
+  level?: number;
   iconName?: string;
 }
 
@@ -52,7 +60,7 @@ export const portfolioData = {
       id: "adgi",
       title: "ADGI",
       description: "Asosiasi Desainer Grafis Indonesia official website — company profile and organizational site.",
-      image: "/adgi.webp",
+      image: "adgi.webp",
       tech: ["React.js", "Next.js", "Tailwind CSS"],
       category: "Frontend",
       liveUrl: "https://www.adgi.or.id/",
@@ -62,7 +70,7 @@ export const portfolioData = {
       id: "umb-pmb",
       title: "UMB PMB",
       description: "Admissions portal for Universitas Mercu Buana — student registration and information system.",
-      image: "/umb.webp",
+      image: "umb.webp",
       tech: ["React.js", "Next.js", "Ant Design"],
       category: "Frontend",
       liveUrl: "https://semercu.mercubuana.ac.id/",
@@ -72,7 +80,7 @@ export const portfolioData = {
       id: "petrotekno",
       title: "Petrotekno",
       description: "Multi-tenant Learning Management System (LMS) platform.",
-      image: "/petro.webp",
+      image: "petro.webp",
       tech: ["React.js", "Next.js", "Tailwind CSS", "PostgreSQL"],
       category: "Frontend",
       liveUrl: "https://lms.petroteknoapp.com/",
@@ -81,8 +89,7 @@ export const portfolioData = {
     {
       id: "solbuss",
       title: "SOLBUSS",
-      description: "Multi-tenant Learning Management System (LMS) — scalable education platform.",
-      image: "/solbuss.webp",
+      image: "solbuss.webp",
       tech: ["React.js", "React Native", "Next.js"],
       category: "Frontend",
       featured: false,
@@ -98,9 +105,15 @@ export const portfolioData = {
     { name: "Bootstrap", category: "Frontend", level: 5 },
     { name: "Remix", category: "Frontend", level: 3 },
     { name: "JavaScript (ES6+)", category: "Frontend", level: 5 },
+    { name: "CCTV streams (RTSP)", category: "Frontend", level: 2 },
     { name: "RESTful APIs", category: "Backend", level: 4 },
     { name: "Node.js", category: "Backend", level: 3 },
     { name: "PostgreSQL", category: "Backend", level: 3 },
+    { name: "MySQL", category: "Backend", level: 3 },
+    { name: "SQLite", category: "Backend", level: 3 },
+    { name: "Python", category: "Backend", level: 3 },
+    { name: "Nginx", category: "Infra", level: 2 },
+    { name: "Cloudflare", category: "Infra", level: 2 },
     { name: "Git & GitHub", category: "Design & Tools", level: 5 },
     { name: "Figma", category: "Design & Tools", level: 4 },
     { name: "Responsive Design", category: "Core Concepts", level: 5 },

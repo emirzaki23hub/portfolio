@@ -1,0 +1,196 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getImage } from "astro:assets";
+import Img from "@/components/Img.astro";
+import Layout from "@/layouts/Layout.astro";
+import NightSky from "@/components/NightSky.astro";
+import RoadStrip from "@/components/ride/RoadStrip.astro";
+import { getPortfolioData } from "@/lib/strapi";
+import { projectStops } from "@/lib/ride";
+import "@/styles/pages.css";
+import { resolveImage } from "@/lib/images";
+import { SITE, clip, pad } from "@/lib/site";
+import type { Project } from "@/data";
+
+export const getStaticPaths = (async () => {
+  const { projects } = await getPortfolioData();
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      index: i,
+      total: projects.length,
+      prev: projects[(i - 1 + projects.length) % projects.length],
+      next: projects[(i + 1) % projects.length],
+    },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  project: Project;
+  index: number;
+  total: number;
+  prev: Project;
+  next: Project;
+}
+const { project, index, total, prev, next } = Astro.props;
+const data = await getPortfolioData();
+const cover = resolveImage(project.image);
+const body = (project.longDescription ?? "")
+  .split(/\n{2,}/)
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const meta = [
+  { k: "Category", v: project.category },
+  project.year && { k: "Year", v: project.year },
+  { k: "Role", v: project.role ?? data.personalInfo.title },
+].filter(Boolean) as { k: string; v: string }[];
+
+const url = new URL(`/work/${project.id}/`, SITE.url).href;
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: project.title,
+    ...(project.description ? { description: project.description } : {}),
+    url,
+    ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
+    ...(project.year ? { dateCreated: project.year } : {}),
+    keywords: project.tech.join(", "),
+    creator: { "@type": "Person", name: data.personalInfo.name, url: SITE.url },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE.url + "/" },
+      { "@type": "ListItem", position: 2, name: "Work", item: SITE.url + "/work/" },
+      { "@type": "ListItem", position: 3, name: project.title, item: url },
+    ],
+  },
+];
+// The cover as a social image, made at build time: links keep their preview even when the CMS is down.
+const social = cover
+  ? await getImage({ src: cover, width: 1200, height: 630, fit: "cover", position: "top", format: "jpg" })
+  : undefined;
+const stop = projectStops(data).get(project.id);
+const lead = project.description ?? `${project.title}, a project by ${data.personalInfo.name}.`;
+const metaDescription = clip(lead.length >= 70 ? lead : `${lead} Built with ${project.tech.join(", ")}.`, 160);
+---
+
+<Layout
+  title={`${project.title}: case study | Emirzaki`}
+  description={metaDescription}
+  type="article"
+  image={social?.src}
+  jsonLd={jsonLd}
+>
+  <div class="night-page comic" style="--accent:#ff7ab3">
+    <NightSky />
+    <article>
+      <header class="container-x page-head">
+        <nav aria-label="Breadcrumb" class="pop-load" style="--i:0">
+          <ol class="crumbs">
+            <li><a href="/work/" class="cap-tag"><span aria-hidden="true">←</span> Work</a></li>
+            <li aria-current="page" class="cap-tag">
+              {stop && <span class="ch-km">{stop.km}</span>}
+              <span>P/{pad(index + 1)} of {pad(total)}</span>
+            </li>
+          </ol>
+        </nav>
+        <h1 class="page-title lettering pop-load" style="--i:1">{project.title}</h1>
+        {project.description && <p class="cap cap-sub is-lead pop-load" style="--i:2">{project.description}</p>}
+        <div class="cap-actions pop-load" style="--i:3">
+          {project.liveUrl && (
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Visit live site <span class="arrow" aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+          {project.githubUrl && (
+            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" class="btn">
+              Source <span aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
+          {stop && <a href={stop.href} class="btn">See it on the ride <span class="arrow" aria-hidden="true">→</span></a>}
+        </div>
+      </header>
+
+      {
+        cover && (
+          <div class="container-x">
+            <div class="billboard">
+              <div class="billboard-lamps" aria-hidden="true">
+                {[0, 1, 2, 3].map(() => (
+                  <svg viewBox="0 0 64 56">
+                    <path d="M3 14 L21 16 L34 56 L-12 56 Z" fill="#ffe7a8" opacity=".2" />
+                    <path d="M34 56 L34 32 C34 16 26 9 16 9" fill="none" stroke="#0b1020" stroke-width="8" />
+                    <path d="M34 56 L34 32 C34 16 26 9 16 9" fill="none" stroke="#59627a" stroke-width="4" />
+                    <path d="M4 1 L25 4 L22.5 17 L1.5 14 Z" fill="#dfe4ec" stroke="#0b1020" stroke-width="3" stroke-linejoin="round" />
+                  </svg>
+                ))}
+              </div>
+              <Img
+                src={cover}
+                alt={`${project.title} interface`}
+                widths={[640, 1024, 1600, 2400]}
+                sizes="(min-width: 82rem) 78rem, 100vw"
+                loading="eager"
+                fetchpriority="high"
+              />
+            </div>
+          </div>
+        )
+      }
+
+      <div class="container-x case-body">
+        {
+          body.length > 0 && (
+            <section class="case-story">
+              <h2 class="cap-tag is-small pop" data-reveal>The story</h2>
+              {body.map((para, i) => <p class="cap cap-body pop" data-reveal style={`--i:${i + 1}`}>{para}</p>)}
+            </section>
+          )
+        }
+        <section>
+          <h2 class="cap-tag is-small pop" data-reveal>Facts</h2>
+          <dl class="facts">
+            {meta.map((m, i) => (
+              <div class="cap pop" data-reveal style={`--i:${i + 1}`}>
+                <dt>{m.k}</dt>
+                <dd>{m.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section>
+          <h2 class="cap-tag is-small pop" data-reveal>Stack</h2>
+          <ul class="stickers pop" data-reveal style="--i:1">
+            {project.tech.map((t) => <li class="chip">{t}</li>)}
+          </ul>
+        </section>
+      </div>
+
+      <nav aria-label="More projects" class="container-x next-stops">
+        {
+          [
+            { dir: "Previous stop", p: prev, cls: "is-prev" },
+            { dir: "Next stop", p: next, cls: "is-next" },
+          ].map(({ dir, p, cls }, i) => (
+            <a href={`/work/${p.id}/`} class:list={["next-stop", cls]} data-reveal style={`--i:${i}`}>
+              <span class="cap-tag is-small">{dir}</span>
+              <span class="lettering">
+                {i === 0 && <span class="arrow" aria-hidden="true">←</span>} {p.title}{" "}
+                {i === 1 && <span class="arrow" aria-hidden="true">→</span>}
+              </span>
+            </a>
+          ))
+        }
+      </nav>
+    </article>
+
+    <RoadStrip pose="ride" bubble={`Next: ${next.title}`} />
+  </div>
+</Layout>
