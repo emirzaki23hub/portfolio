@@ -30,7 +30,7 @@
  * No JS / reduced motion: CSS shows the chapters as a normal page instead.
  */
 
-import { getLenis, scrollToEl, setScrollResolver } from "./smooth";
+import { frameClock, getLenis, scrollToEl, setScrollResolver } from "./smooth";
 
 type Cleanup = () => void;
 
@@ -55,6 +55,9 @@ const CRUISE_KMH = 20; // what the speedometer shows meanwhile
 const BETWEEN_S = 4; // pace halfway between two stops, in seconds per stop
 const BACK_RATE = 1.8; // the way back has been read already
 const MAX_STOPS = 0.7; // top speed by wheel or finger, in stops per second
+/** How closely the ride follows: a wheel gets a soft glide, a finger wants it at once. */
+const GLIDE = { pull: 8, settle: 0.06 };
+const GRIP = { pull: 16, settle: 0.03 };
 const SET_OFF_MS = 2600; // a look at the opening (and the garage door) first
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -120,6 +123,7 @@ export function initRide(): Cleanup {
   let winH = 1; // reading window height (header tucked away)
   let headH = 0; // header height, and how much of it the text makes room for now
   let headNow = 0;
+  let headMid = 0; // on its way there, so that the text slides off and stops softly
   // sizes read once, not every frame: reading them after a write costs a layout
   let vw = innerWidth;
   let vh = innerHeight;
@@ -133,7 +137,7 @@ export function initRide(): Cleanup {
     vh = innerHeight;
     tlW = tlTrack?.offsetWidth ?? 0;
     headH = header?.offsetHeight ?? 0;
-    if (!tucked) headNow = headH;
+    if (!tucked) headNow = headMid = headH;
     rideTop = root.getBoundingClientRect().top + scrollY;
     exitLen = exitProbe?.offsetHeight ?? 0;
     const range = Math.max(1, root.offsetHeight - vh - exitLen);
@@ -328,9 +332,10 @@ export function initRide(): Cleanup {
     }
   };
 
+  let clock = performance.now(); // even frame times (see frameClock), for everything that moves
   const render = () => {
     frame = 0;
-    const now = performance.now();
+    const now = reduce ? performance.now() : clock;
     const y = reduce ? scrollY : pos;
     s = stopsAt(y);
     const ds = s - lastS;
@@ -414,7 +419,9 @@ export function initRide(): Cleanup {
         const k = Math.min(n - 2, Math.floor(s));
         // The last chapter scrolls on by what does not fit, before the goodbye.
         const offset = tops[k] + (s - k) * (tops[k + 1] - tops[k]) + tail * smooth(clamp01(over / 0.3));
-        headNow += ((tucked ? 0 : headH) - headNow) * (1 - Math.exp(-dt / 90));
+        const ease = 1 - Math.exp(-Math.min(dt, 50) / 150);
+        headMid += ((tucked ? 0 : headH) - headMid) * ease;
+        headNow += (headMid - headNow) * ease;
         track.style.transform = `translate3d(0,${(headNow - offset).toFixed(1)}px,0)`;
         // Comic captions pop in as a chapter comes up into the window, and are
         // reset only once it is out of sight below, so nothing vanishes while read.
@@ -493,21 +500,6 @@ export function initRide(): Cleanup {
     scrollToEl(chapters[k]);
   };
 
-  /* ---------- paint picker ---------- */
-  const swatches = [...(hud?.querySelectorAll<HTMLButtonElement>("[data-paint]") ?? [])];
-  const syncSwatches = (value: string) =>
-    swatches.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.paint === value)));
-  const current = document.documentElement.style.getPropertyValue("--paint").trim();
-  if (current) syncSwatches(current);
-  const onPaint = (e: Event) => {
-    const value = (e.currentTarget as HTMLElement).dataset.paint!;
-    document.documentElement.style.setProperty("--paint", value);
-    syncSwatches(value);
-    try {
-      localStorage.setItem("ez-paint", value);
-    } catch {}
-  };
-
   /* ---------- autopilot ---------- */
   const pace = chapters.map((c, k) => (k === n - 1 ? LAST_S : readTime((c.textContent ?? "").trim().split(/\s+/).length)));
   /** Seconds per stop at position s: the stop's own pace there, BETWEEN_S halfway to the next. */
@@ -517,12 +509,18 @@ export function initRide(): Cleanup {
   };
   let dir = 1; // follows the rider; turns at both ends
   let gear = 0; // speed as a multiple of the autopilot's pace; eases to 1, or to 0 to stand still
+  /** The page's scroll position. Safari rounds scrollY to whole pixels; Lenis knows it exactly. */
+  const pageY = () => {
+    const lenis = getLenis();
+    return lenis?.isScrolling === "smooth" ? lenis.animatedScroll : scrollY;
+  };
   let seenY = scrollY; // last scroll position we know of: any other means someone scrolls
   let movedAt = 0;
   let following = false; // the ride is on its way to a scroll position someone chose
   let vel = 0; // px per second while following
   let shift = 0; // where they want to be = scrollY + shift (see the change of direction below)
   let capped = false; // scrolled by wheel or finger, not by a click, a key or a link
+  let feel = GLIDE;
   let waitTill = performance.now() + SET_OFF_MS;
   let atEnd = false;
   let fingers = false; // holding the page (or the mouse button) holds the ride
@@ -544,7 +542,7 @@ export function initRide(): Cleanup {
 
   const drive = (now: number, dt: number) => {
     if (landed >= 0 && now < landedTill && Math.abs(scrollY - stopY(landed)) > 0.5) scrollTo(0, stopY(landed));
-    const y0 = scrollY;
+    const y0 = pageY();
     const v = (seg / secsAt(s)) * (dir < 0 ? BACK_RATE : 1); // px per second
     const step = y0 - seenY;
     if (Math.abs(step) > 0.5) {
@@ -568,7 +566,7 @@ export function initRide(): Cleanup {
       if (following) {
         if (capped) {
           const top = MAX_STOPS * seg;
-          vel += (Math.max(-top, Math.min(top, gap * 8)) - vel) * (1 - Math.exp(-dt / 0.06));
+          vel += (Math.max(-top, Math.min(top, gap * feel.pull)) - vel) * (1 - Math.exp(-dt / feel.settle));
           move = vel * dt;
         } else move = gap * Math.min(1, 12 * dt);
         if (Math.abs(gap) < 1 || move / gap > 1) move = gap;
@@ -614,6 +612,7 @@ export function initRide(): Cleanup {
     const ahead = (getLenis()?.targetScroll ?? scrollY) - pos; // still to come from earlier scrolling
     if (!following || e.deltaY * ahead < 0) sync();
     capped = true;
+    feel = GLIDE;
   };
   const onJump = () => {
     landed = -1;
@@ -627,6 +626,7 @@ export function initRide(): Cleanup {
     if (!touch && following) return;
     sync(); // a finger also catches a flick that is still going
     capped = touch;
+    feel = GRIP;
   };
   const onUp = (e: Event) => {
     if (e.type === "blur" && e.target !== window) return; // only when the window itself loses focus
@@ -642,16 +642,16 @@ export function initRide(): Cleanup {
   let paused = false;
   let onScreen = true;
   let amb = 0;
-  const t0 = performance.now();
+  const t0 = clock;
+  const sinceLast = frameClock();
   const SPAN = 4.4; // viewport widths a car travels before it comes round again
-  let lastAmb = t0;
   const ambient = (now: number) => {
     amb = requestAnimationFrame(ambient);
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastAmb) / 1000));
-    lastAmb = now;
-    drive(now, dt);
+    const ms = sinceLast(now);
+    clock += ms;
+    drive(now, Math.min(0.05, Math.max(0.001, ms / 1000)));
     if (paused || !onScreen || document.hidden) return;
-    const t = (now - t0) / 1000;
+    const t = (clock - t0) / 1000;
     for (const c of cars) {
       const x = ((((c.x0 + t * c.v - s) % SPAN) + SPAN) % SPAN) - 0.8;
       c.el.style.transform = `translate3d(${(x * vw).toFixed(1)}px,0,0)`;
@@ -719,7 +719,6 @@ export function initRide(): Cleanup {
   addEventListener("resize", onResize, { passive: true });
   root.addEventListener("focusin", onFocus);
   arrows.forEach((b) => b.addEventListener("click", step));
-  swatches.forEach((b) => b.addEventListener("click", onPaint));
 
   return () => {
     setScrollResolver(null);
@@ -735,7 +734,6 @@ export function initRide(): Cleanup {
     removeEventListener("resize", onResize);
     root.removeEventListener("focusin", onFocus);
     arrows.forEach((b) => b.removeEventListener("click", step));
-    swatches.forEach((b) => b.removeEventListener("click", onPaint));
     if (track) track.style.transform = "";
     root.classList.remove("is-idle", "is-revving", "is-paused", "is-left", "is-leaving", "is-live");
     chapters.forEach((c) => c.classList.remove("is-in"));

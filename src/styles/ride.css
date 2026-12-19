@@ -57,7 +57,7 @@
   background-repeat: repeat-x;
   background-position: left bottom;
 }
-.stars { inset: 0 auto 30% 0; background-repeat: repeat; }
+.stars { inset: 0 auto 30% 0; background-repeat: repeat; background-size: 900px 400px; }
 .layer.far { bottom: calc(var(--kerb) + 1%); height: 40%; background-size: auto 100%; }
 .monas { position: absolute; bottom: 0; left: 64vw; height: 100%; }
 .monas-repeat { left: calc(64vw + var(--period, 200vw)); }
@@ -493,17 +493,6 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 @keyframes hud-in-r { from { opacity: 0; translate: 12px 0; } }
 @media (prefers-reduced-motion: reduce) { .hud-right { animation: none !important; } }
 .speedo { width: clamp(96px, 9vw, 140px); border-radius: 50%; box-shadow: 0 10px 30px rgb(0 0 0 / 0.6); }
-.hud-paint { display: flex; align-items: center; gap: 0.4rem; padding-bottom: 0.4rem; }
-.swatch {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--c);
-  border: 2px solid rgb(230 234 242 / 0.35);
-  transition: transform 0.2s;
-}
-.swatch:hover { transform: scale(1.15); }
-.swatch[aria-pressed="true"] { border-color: var(--color-lamp); transform: scale(1.15); }
 
 .hud-timeline { display: none; }
 .tl-track { position: relative; height: 1px; background: var(--color-line); }
@@ -556,7 +545,6 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 }
 @media (max-width: 63.99rem) {
   .hud-right { bottom: 5rem; }
-  .hud-paint { display: none; }
 }
 
 .ride-exit { position: absolute; top: 0; left: 0; width: 0; height: var(--exit, 0px); visibility: hidden; pointer-events: none; }
@@ -632,7 +620,8 @@ html:not(.js) .sign-slot:not(:first-child),
   html.js .sign-slot { left: 0; transform: translate3d(calc((var(--k) + var(--sign-x)) * 100vw), 0, 0); will-change: transform; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
-  html.js .ride { --seg: 130svh; --win-b: 56svh; }
+  /* shorter than with a wheel: the text keeps up with the finger, and a swipe is about a stop */
+  html.js .ride { --seg: 80svh; --win-b: 56svh; }
   html.js .chapter { padding-bottom: 12svh; }
   /* the opening's Start button belongs on the first screen of a phone */
   html.js .chapter[data-kind="intro"] { padding-top: max(1.1rem, 2svh); }

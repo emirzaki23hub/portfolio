@@ -1,9 +1,9 @@
 ---
 /** The ride's night sky, fixed behind a page: gradient, stars and the moon. */
-import { starsTile } from "@/lib/scene";
+import { tile } from "@/lib/scene";
 ---
 
 <div class="night-sky" aria-hidden="true">
-  <div class="night-stars" style={`background-image:${starsTile()}`}></div>
+  <div class="night-stars" style={tile("stars")}></div>
   <div class="night-moon"></div>
 </div>

@@ -5,7 +5,7 @@ import Monas from "./Monas.astro";
 import Stop from "./Stop.astro";
 import Traffic from "./Traffic.astro";
 import type { Chapter } from "@/lib/ride";
-import { buildingsTile, lampTile, skylineTile, starsTile } from "@/lib/scene";
+import { tile } from "@/lib/scene";
 
 interface Props {
   chapters: Chapter[];
@@ -26,19 +26,19 @@ const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
 <div class="ride-stage" aria-hidden="true" style={`--n:${n}`}>
   <SceneDefs />
   <div class="sky">
-    <div class="stars layer" data-layer="0.03" data-period="900" style={`background-image:${starsTile()}`}></div>
+    <div class="stars layer" data-layer="0.03" data-period="900" style={tile("stars")}></div>
     <div class="moon"></div>
   </div>
 
-  <div class="layer far" data-layer="0.12" data-tile="1600 360" style={`background-image:${skylineTile()}`}>
+  <div class="layer far" data-layer="0.12" data-tile="1600 360" style={tile("skyline")}>
     <div class="monas"><Monas /></div>
     <div class="monas monas-repeat"><Monas /></div>
   </div>
-  <div class="layer mid" data-layer="0.4" data-tile="1600 420" style={`background-image:${buildingsTile()}`}></div>
+  <div class="layer mid" data-layer="0.4" data-tile="1600 420" style={tile("buildings")}></div>
 
   <div class="road"></div>
 
-  <div class="layer lamps" data-layer="1" data-tile="640 420" style={`background-image:${lampTile()}`}></div>
+  <div class="layer lamps" data-layer="1" data-tile="640 420" style={tile("lamps")}></div>
 
   <div class="signs" data-signs>
     {
