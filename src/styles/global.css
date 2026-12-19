@@ -69,7 +69,7 @@
     line-height: 1.6;
   }
   ::selection { background: var(--color-lamp); color: var(--color-ink); }
-  :root { --paint: #2a4f86; }
+  :root { --paint: #2a4f86; } /* the owner's scooter */
   :focus-visible {
     outline: 2px solid var(--color-data);
     outline-offset: 3px;

@@ -6,14 +6,6 @@ interface Props {
 }
 const { chapters } = Astro.props;
 const n = chapters.length;
-const paints = [
-  { name: "Blu", value: "#2a4f86" },
-  { name: "Verde", value: "#6fc2a8" },
-  { name: "Rosso", value: "#c8372d" },
-  { name: "Giallo", value: "#e2b33a" },
-  { name: "Bianco", value: "#e7e4dc" },
-  { name: "Nero", value: "#2b2f38" },
-];
 
 // Speedometer geometry (0–120 km/h over 240°)
 const C = 60;
@@ -32,16 +24,6 @@ const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
       <svg viewBox="0 0 16 16" aria-hidden="true" class="icon-pause"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" /></svg>
       <svg viewBox="0 0 16 16" aria-hidden="true" class="icon-play"><path d="M5 3l8 5-8 5z" fill="currentColor" /></svg>
     </button>
-    <div class="hud-paint" role="group" aria-label="Scooter paint">
-      <span class="label hidden xl:inline">Cat</span>
-      {
-        paints.map((p, i) => (
-          <button type="button" class="swatch" style={`--c:${p.value}`} data-paint={p.value} aria-pressed={i === 0 ? "true" : "false"} title={p.name}>
-            <span class="sr-only">Paint scooter {p.name}</span>
-          </button>
-        ))
-      }
-    </div>
 
     <div class="speedo" aria-hidden="true">
       <svg viewBox="0 0 120 120" class="block w-full">

@@ -11,6 +11,23 @@ let resolver: ((el: HTMLElement) => number | null) | null = null;
 
 export const getLenis = () => lenis;
 
+/**
+ * Milliseconds since the last frame, evened out. Safari rounds frame times to
+ * whole milliseconds (17, 17, 16...), and motion computed from those judders.
+ * A frame that really took longer still counts in full.
+ */
+export function frameClock() {
+  let last = 0;
+  let usual = 1000 / 60;
+  return (now: number) => {
+    const took = last ? now - last : usual;
+    last = now;
+    const near = Math.abs(took - usual) < 3;
+    usual += (Math.min(took, 50) - usual) * (near ? 0.04 : 0.15);
+    return near ? usual : took;
+  };
+}
+
 /** Lets a page (the ride) map an anchor target to its own scroll position. */
 export function setScrollResolver(fn: typeof resolver) {
   resolver = fn;
@@ -22,9 +39,14 @@ export function initSmooth(): () => void {
     wheelMultiplier: 1,
     smoothWheel: true,
     anchors: false, // handled below, so ClientRouter and Lenis don't both act on one click
-    autoRaf: true,
     stopInertiaOnNavigate: true,
     respectReducedMotion: true,
+  });
+  const sinceLast = frameClock();
+  let time = performance.now();
+  let raf = requestAnimationFrame(function tick(now) {
+    raf = requestAnimationFrame(tick);
+    lenis?.raf((time += sinceLast(now)));
   });
   // Links within this page (#id, /this-page/#id, or /this-page/ itself for its
   // top): scroll with Lenis. Capture phase runs before ClientRouter's handler.
@@ -61,6 +83,7 @@ export function initSmooth(): () => void {
   return () => {
     document.removeEventListener("click", onClick, true);
     removeEventListener("hashchange", onHash);
+    cancelAnimationFrame(raf);
     lenis?.destroy();
     lenis = null;
   };

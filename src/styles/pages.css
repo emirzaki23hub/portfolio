@@ -16,7 +16,7 @@
   z-index: -1;
   background: linear-gradient(#03060f 0%, #08102a 45%, #141a3a 80%, #2a1d36 100%);
 }
-.night-stars { position: absolute; inset: 0; background-repeat: repeat; mask-image: linear-gradient(#000 50%, transparent 85%); }
+.night-stars { position: absolute; inset: 0; background-repeat: repeat; background-size: 900px 400px; mask-image: linear-gradient(#000 50%, transparent 85%); }
 .night-moon {
   position: absolute;
   top: 16%;
