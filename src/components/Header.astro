@@ -1,0 +1,98 @@
+---
+import { NAV, isActive as active } from "@/lib/site";
+
+interface Props {
+  overlay?: boolean;
+}
+const { overlay = false } = Astro.props;
+const path = Astro.url.pathname;
+const isActive = (href: string) => active(href, path);
+---
+
+<header
+  class:list={[
+    "top-0 z-50",
+    overlay
+      ? "fixed inset-x-0 bg-gradient-to-b from-ink/80 to-transparent"
+      : "sticky border-b border-line bg-ink/85 backdrop-blur-md supports-[backdrop-filter]:bg-ink/70",
+  ]}
+  data-header
+>
+  <div class="container-x flex h-[var(--header-h)] items-center justify-between gap-6">
+    <a href="/" class="group flex items-center gap-3" aria-label="EZ. Emirzaki, home">
+      <span
+        class="display border border-line px-2 py-0.5 text-lg leading-none transition-colors group-hover:border-speed group-hover:bg-speed group-hover:text-ink"
+      >
+        EZ<span class="text-speed group-hover:text-ink">.</span>
+      </span>
+      <span class="label hidden !text-fg sm:inline">Emirzaki</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden md:block">
+      <ul class="flex items-center gap-1">
+        {
+          NAV.map((item, i) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={[
+                  "label flex items-center gap-2 px-3 py-2 transition-colors hover:!text-fg",
+                  isActive(item.href) && "!text-fg",
+                ]}
+                aria-current={isActive(item.href) ? "page" : undefined}
+              >
+                <span class="text-speed">{String(i + 1).padStart(2, "0")}</span>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-5">
+      <p class="label hidden items-center gap-2 lg:flex">
+        <span class="sr-only">Local time in Jakarta:</span>
+        <span>JKT</span>
+        <time class="tabular-nums text-fg" data-clock>--:--:--</time>
+      </p>
+      <p class="label hidden items-center gap-2 sm:flex">
+        <span class="pulse size-1.5 rounded-full bg-data" aria-hidden="true"></span>
+        <span class="text-data">Available</span>
+      </p>
+      <button
+        type="button"
+        class="label flex h-9 items-center gap-2 border border-line px-3 !text-fg md:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        data-menu-toggle
+      >
+        <span data-menu-label>Menu</span>
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" aria-label="Mobile" class="border-t border-line md:hidden" hidden data-menu>
+    <ul class="container-x flex flex-col py-4">
+      {
+        NAV.map((item, i) => (
+          <li>
+            <a
+              href={item.href}
+              class="flex items-baseline gap-4 border-b border-line py-4 text-2xl font-bold"
+              style="font-stretch: 115%"
+              aria-current={isActive(item.href) ? "page" : undefined}
+            >
+              <span class="label !text-speed">{String(i + 1).padStart(2, "0")}</span>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class:list={["absolute inset-x-0 -bottom-px h-0.5 bg-transparent", overlay && "hidden"]} aria-hidden="true">
+    <div class="rev-bar h-full w-full" data-rev></div>
+  </div>
+</header>

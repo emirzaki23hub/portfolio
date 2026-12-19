@@ -1,0 +1,36 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import NightSky from "@/components/NightSky.astro";
+import RoadStrip from "@/components/ride/RoadStrip.astro";
+import "@/styles/pages.css";
+---
+
+<Layout title="404: Wrong turn | Emirzaki" description="This page does not exist." noindex>
+  <div class="night-page is-scene comic" style="--accent:#ff4d2e">
+    <NightSky />
+    <div class="container-x page-head">
+      <p class="cap-tag pop-load" style="--i:0"><span class="ch-km">404</span><span>Wrong turn</span></p>
+      <h1 class="page-title lettering pop-load" style="--i:1">
+        <span lang="id">Nyasar!</span><span class="sr-only"> Page not found</span>
+      </h1>
+      <p class="cap cap-sub is-lead pop-load" style="--i:2">
+        Lost! This road doesn't lead anywhere. The page may have moved, or the link is wrong.
+      </p>
+      <div class="cap-actions pop-load" style="--i:3">
+        <a href="/" class="btn btn-primary">Back to the ride <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="/work/" class="btn">See the work</a>
+      </div>
+    </div>
+
+    <RoadStrip pose="ride" bubble="Eh, buntu...">
+      {/* Indonesian dead-end sign, 60 cm board on a 2.2 m post */}
+      <svg viewBox="0 0 60 220" style="width:calc(0.6 * var(--m));height:auto;display:block" class="boil">
+        <path d="M30 56 L30 220" stroke="#0b1020" stroke-width="10" />
+        <path d="M30 56 L30 220" stroke="#8b93a5" stroke-width="5" />
+        <rect x="3" y="3" width="54" height="54" rx="5" fill="#1d4fd7" stroke="#0b1020" stroke-width="4" />
+        <rect x="25" y="22" width="10" height="35" fill="#fff" />
+        <rect x="13" y="12" width="34" height="11" fill="#d6382d" stroke="#fff" stroke-width="2" />
+      </svg>
+    </RoadStrip>
+  </div>
+</Layout>

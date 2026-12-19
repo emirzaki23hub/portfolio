@@ -1,0 +1,414 @@
+---
+/**
+ * Original cartoon of the owner's navy Sprint-style automatic scooter, side
+ * view (right side, facing right), with the rider. No brand marks.
+ *
+ * Sprint cues: angular headlight in the handlebar fairing, black "tie" with
+ * three chevrons on the leg shield, big oval chrome mirrors, six-spoke spiral
+ * alloy wheels, chrome exhaust on the right. Body colour comes from --paint.
+ *
+ * The rider changes pose per stop (src/scripts/ride.ts sets data-pose on the
+ * ride), but only while parked: when you ride, both hands go back on the bar.
+ *
+ * Drawn to scale: 145.5 units = 1 m (wheelbase 1.34 m = 195 units), road at
+ * y = 221, 12-inch wheels with tyres (46 cm, r = 32). ride.ts spins the wheels
+ * with WHEEL_R and the viewBox width (360), so keep them in step.
+ *
+ * A second drawing, the front view, is shown at the middle of a U-turn when
+ * the rider faces the camera (ride.ts swaps them by heading).
+ */
+interface Props {
+  /** an extra speech bubble that is always up (the road strip on other pages) */
+  bubble?: string;
+}
+const { bubble } = Astro.props;
+const INK = "#0b1020";
+// the owner's riding kit: washed grey-blue utility jacket, black helmet,
+// blue jeans, grey suede-and-mesh runners
+const JACKET = "#7d8a9b";
+const JACKET_SHADE = "#5b6778";
+const JACKET_LIGHT = "#a7b1bf";
+const POCKET = "#6f7b8c";
+const WEBBING = "#9a9e64";
+const BRASS = "#c39b52";
+const CUFF = "#363b45";
+const HELMET = "#15161b";
+const HELMET_GLOSS = "#4f5872";
+const JEANS = "#45659a";
+const JEANS_SHADE = "#304a7a";
+const JEANS_LIGHT = "#6d8cbd";
+const SHOE = "#8d939d";
+const SHOE_MESH = "#b8bdc5";
+const SOLE = "#f1f0ea";
+const spokes = [0, 60, 120, 180, 240, 300];
+const wheel = (front: boolean) => (
+  `<circle r="32" fill="#16181f" stroke="${INK}" stroke-width="2.6"/>
+   <path d="M-23 -20 A30 30 0 0 1 6 -29.5" fill="none" stroke="#3a3f4c" stroke-width="2.6" stroke-linecap="round"/>
+   <circle r="22" fill="#dfe3ea" stroke="${INK}" stroke-width="1.8"/>
+   <circle r="18.5" fill="#3b4150"/>
+   ${spokes.map((a) => `<path d="M0 -5.5 C5.5 -9.5 8 -14.5 5 -18.4" transform="rotate(${a})" fill="none" stroke="#dfe3ea" stroke-width="4" stroke-linecap="round"/>`).join("")}
+   ${front ? `<circle r="12.5" fill="none" stroke="#8b93a5" stroke-width="1.4" stroke-dasharray="2.4 2.4"/>` : ""}
+   <circle r="5.6" fill="#f4f6fa" stroke="${INK}" stroke-width="1.4"/>`
+);
+---
+
+<svg viewBox="0 -18 360 268" class="scooter-beam" aria-hidden="true">
+  <defs>
+    <linearGradient id="sc-beam" x1="0" x2="1">
+      <stop offset="0" stop-color="#ffe7a8" stop-opacity=".55" />
+      <stop offset="1" stop-color="#ffe7a8" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <polygon class="beam" points="310,54 680,0 680,200 310,70" fill="url(#sc-beam)" />
+</svg>
+
+<svg viewBox="0 -18 360 268" class="scooter boil block w-full overflow-visible" aria-hidden="true" data-scooter>
+  <defs>
+    <radialGradient id="sc-glow">
+      <stop offset="0" stop-color="#fff4c8" stop-opacity=".9" />
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0" />
+    </radialGradient>
+    {/* chrome: bright top, cool dark underside */}
+    <linearGradient id="sc-chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f8fb" />
+      <stop offset=".48" stop-color="#cfd5df" />
+      <stop offset=".52" stop-color="#9aa3b3" />
+      <stop offset="1" stop-color="#c9d0db" />
+    </linearGradient>
+  </defs>
+
+  {/* ground shadow */}
+  <ellipse cx="186" cy="224" rx="152" ry="6.5" fill="#000" opacity=".45" />
+
+  {/* exhaust puffs (engine idling) */}
+  <g class="puffs" fill="#eef1f7">
+    <circle class="puff" cx="36" cy="191" r="5" />
+    <circle class="puff" cx="36" cy="191" r="5" />
+    <circle class="puff" cx="36" cy="191" r="5" />
+  </g>
+
+  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    {/* engine + swing arm in the shadow under the body */}
+    <path d="M62 166 L154 170 L160 204 L96 200 Z" fill="#1c2030" />
+    {/* REAR WHEEL */}
+    <g transform="translate(92 189)"><g class="wheel" data-wheel set:html={wheel(false)} /></g>
+
+    {/* muffler on the right side, in front of the wheel: big chrome heat shield, ribbed, angled up to the back */}
+    <path d="M176 207 C166 209 160 208 153 205" fill="none" stroke="#2a2f3c" stroke-width="6" />
+    <path d="M152 207 C152 203 150 201 146 200.5 L54 183 C45 181.5 40 187 41 192 C42 197 46 199 52 199.5 L146 214 C150 214.5 152 211 152 207 Z" fill="url(#sc-chrome)" />
+    <path d="M74 187.5 L72 202 M92 191 L90 205.5 M110 194.5 L108 208.5 M128 198 L126.5 211" fill="none" stroke="#8a93a3" stroke-width="1.6" />
+    <path d="M60 186 L140 202" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".9" />
+    <ellipse cx="43" cy="191" rx="5" ry="8" fill="url(#sc-chrome)" />
+    <ellipse cx="42.5" cy="191" rx="2.6" ry="5" fill="#14161d" stroke="none" />
+
+    {/* floorboard: black rubber on top, paint skirt, aluminium trim strip */}
+    <path d="M150 176 L248 176 L248 182 L150 182 Z" fill="#1c2030" />
+    <path d="M150 181 L248 181 L248 197 C222 202 178 202 150 198 Z" fill="var(--paint)" />
+    <path d="M154 196 C180 199.5 220 199.5 244 196" fill="none" stroke="#dfe4ec" stroke-width="2.4" />
+
+    {/* REAR BODY: the Vespa "hips", a teardrop cowl arched over the wheel */}
+    <path d="M192 110 C178 128 162 154 156 190 L146 197 C142 168 122 146 94 146 C74 146 60 152 50 162 C38 156 34 140 40 128 C46 116 60 110 80 110 Z" fill="var(--paint)" />
+  </g>
+  {/* cel shading: shadow along the wheel arch and the lower bulge, light on top */}
+  <path d="M156 178 C150 150 122 132 82 135 C62 137 48 145 42 152 C44 157 47 160 50 162 C60 152 74 146 94 146 C122 146 142 168 146 197 L154 192 Z" fill="#000" opacity=".22" />
+  <path d="M80 114 L182 114 C175 121 169 129 164 137 C130 126 98 124 48 132 C53 121 64 114 80 114 Z" fill="#fff" opacity=".14" />
+  <path d="M52 124 C66 115 88 113 120 113" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M188 113 C180 124 170 140 164 156" fill="none" stroke="#9cc2ff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M66 151 C96 137 142 132 176 134" fill="none" stroke={INK} stroke-opacity=".35" stroke-width="1.6" />
+  <path d="M68 147.5 C98 133.5 142 128.5 178 130.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.6" />
+  {/* tail light at the tip of the tail */}
+  <path d="M40 126 C37 131 36 138 38 144 L47 141 L48 126 Z" fill="#ff4438" stroke={INK} stroke-width="2" stroke-linejoin="round" />
+  <path d="M40.5 130 L41.5 137" stroke="#ffd0c8" stroke-width="1.6" stroke-linecap="round" />
+
+  {/* black grab rack (as on the owner's Sprint) + a spare helmet for the parking pose */}
+  <path d="M84 100 L56 100 C48 100 46 94 52 92" fill="none" stroke={INK} stroke-width="6" stroke-linecap="round" />
+  <path d="M84 100 L56 100 C48 100 46 94 52 92" fill="none" stroke="#2a2e3a" stroke-width="3" stroke-linecap="round" />
+  <g class="rack-helmet" stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M52 98 C50 82 60 72 74 72 C86 72 94 80 94 92 L94 98 Z" fill={HELMET} />
+    <path d="M58 87 C61 80 69 76.5 79 76.5" fill="none" stroke={HELMET_GLOSS} stroke-width="3.4" />
+    <path d="M60 82 C62.5 78.5 66 77 70 76.6" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" />
+  </g>
+
+  {/* long black seat */}
+  <path d="M62 108 C60 98 70 90 88 90 L120 92 C140 94 150 96 160 96 L182 96 C193 97 197 104 191 110 L64 110 Z" fill="#17181d" stroke={INK} stroke-width="2.6" stroke-linejoin="round" />
+  <path d="M74 95 C100 93 140 98 184 100" fill="none" stroke="#454a57" stroke-width="2" stroke-linecap="round" />
+
+  {/* handlebar grip (the hand goes over it) */}
+  <path d="M236 56 L214 51" stroke={INK} stroke-width="9" stroke-linecap="round" />
+  <path d="M236 56 L214 51" stroke="#22252f" stroke-width="5.5" stroke-linecap="round" />
+  <path d="M238 52 L212 45" stroke="#dfe4ec" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke={INK} stroke-width="4.6" stroke-linecap="round" />
+  <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke="#dfe4ec" stroke-width="2" stroke-linecap="round" />
+
+  {/* ============== RIDER ============== */}
+  <g class="rider" stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    {/* backpack */}
+    <path d="M98 52 C92 52 88 57 89 63 L93 98 C94 104 98 106 104 105 L118 103 C123 102 126 97 125 92 L119 57 C118 53 114 51 108 51 Z" fill="#262b3d" />
+    <path d="M91 84 L122 81" stroke="#2ee6a6" stroke-width="4" />
+    <text x="106" y="72" font-size="9" font-family="var(--font-mono)" font-weight="700" fill="#ffc65c" stroke="none" text-anchor="middle">&lt;/&gt;</text>
+
+    {/* near leg: blue jeans, faded on top */}
+    <path d="M118 86 C150 83 190 86 208 91 C217 94 216 109 205 111 C180 111 148 109 122 107 Z" fill={JEANS} />
+    <path d="M196 103 C203 95 217 99 217 108 L228 166 L210 169 L198 113 Z" fill={JEANS} />
+    <path d="M142 89 C166 87.5 190 89.5 205 94.5" fill="none" stroke={JEANS_LIGHT} stroke-width="3.2" stroke-opacity=".8" />
+    <path d="M150 105 C170 106 190 108 204 108" fill="none" stroke={JEANS_SHADE} stroke-width="2" />
+    <path d="M214 114 L222.5 156" fill="none" stroke={JEANS_LIGHT} stroke-width="2.4" stroke-opacity=".7" />
+    {/* grey suede-and-mesh runner, chunky white midsole */}
+    <path d="M205 165 C205 157 227 156 234 163 C240 165.5 242 169 241 172 L205 172 Z" fill={SHOE} />
+    <path d="M224 158.8 C229 159.5 232.5 161.3 234 163 C238.5 164.8 240.8 168 240.8 170.6 L226 170.6 Z" fill={SHOE_MESH} stroke="none" />
+    <path d="M211.5 169.5 L218.5 160" stroke="#dfe2e7" stroke-width="2.4" />
+    <path d="M206 160.5 L209.5 157.8" stroke="#5d636e" stroke-width="2.4" />
+    <path d="M210 158.6 L226.5 156.4" stroke={JEANS_SHADE} stroke-width="2.2" />
+    <path d="M204 171.5 L241.5 171.5 C243 173.5 242 177 238.5 177.8 L205.5 177.8 C203.8 177.8 203.2 176 203.6 174.3 Z" fill={SOLE} stroke-width="2" />
+    <path d="M207 174.8 L239 174.8" stroke="#c9ccd3" stroke-width="1.2" />
+
+    {/* torso: the washed grey-blue utility jacket */}
+    <path d="M106 103 C101 80 110 55 135 41 C150 34 169 37 177 48 C183 59 173 81 161 102 Z" fill={JACKET} />
+    <path d="M106 103 C101 80 110 55 135 41 L142 46 C125 60 119 82 123 102 Z" fill={JACKET_SHADE} stroke="none" />
+    <path d="M141 46.5 C151 42 163 42.5 171 48" fill="none" stroke={JACKET_LIGHT} stroke-width="4" stroke-opacity=".55" />
+    <path d="M131 47 C127.5 63 127.5 82 130.5 100" fill="none" stroke={JACKET_SHADE} stroke-width="1.8" />
+    {/* chest pocket: flap, white bar-tacks */}
+    <path d="M144 55 L161 53.5 L161.5 69 L145 70.5 Z" fill={POCKET} stroke-width="1.8" />
+    <path d="M143.5 55 L161.5 53.5 L161.8 59 L144 60.5 Z" fill={JACKET_SHADE} stroke-width="1.8" />
+    <path d="M152.8 62 L153 68.5" stroke="#f4f2ea" stroke-width="1.2" stroke-dasharray="2 1.6" stroke-linecap="butt" />
+    {/* big cargo pocket under an olive webbing strap */}
+    <path d="M136 74.5 L162 72.5 L162.3 77.2 L136.3 79.2 Z" fill={WEBBING} stroke-width="1.6" />
+    <path d="M136.5 81 L161.5 79 L160.5 99 L137.5 100 Z" fill={POCKET} stroke-width="1.8" />
+    <path d="M136.5 81 L161.5 79 L161.3 85.5 L136.8 87.5 Z" fill={JACKET_SHADE} stroke-width="1.8" />
+    <path d="M149 86.2 L149.2 89.6" stroke="#1a1d24" stroke-width="2.8" stroke-linecap="butt" />
+    <path d="M149.4 91.5 L149.6 98" stroke="#f4f2ea" stroke-width="1.2" stroke-dasharray="2 1.6" stroke-linecap="butt" />
+    {/* brass zip down the front, drawcord toggle at the hem */}
+    <path d="M176.5 50 C180 61 173 81 162.5 99" fill="none" stroke={BRASS} stroke-width="1.8" />
+    <path d="M159 101 L161 108.5" stroke-width="1.3" />
+    <ellipse cx="161.4" cy="110.6" rx="1.8" ry="2.6" fill="#15171c" stroke-width="1.2" />
+    {/* backpack strap */}
+    <path d="M118 56 L141 58.5" stroke="#1a1e2b" stroke-width="4" />
+
+    {/* neck, and the jacket's pointed collar round it */}
+    <path d="M156 27 L167 27 L167 40 L156 40 Z" fill="#e3ae86" />
+    <path d="M151 42.5 C152 35.5 162 33 170.5 36 L177 47.5 L167.5 44.5 L160 47.5 Z" fill={JACKET_LIGHT} stroke-width="2" />
+
+    {/* head: open-face helmet (hidden in the parking pose) */}
+    <g class="head-on">
+      <path d="M168 4 C180 2 191 10 191 22 C191 33 182 39 171 37 C166 30 165 14 168 4 Z" fill="#e8b48c" />
+      <ellipse class="eye" cx="181" cy="17" rx="2.1" ry="2.7" fill={INK} stroke="none" />
+      <path d="M177 11 L184 10" stroke-width="1.8" />
+      <path d="M190 19 C194 21 194 26 190 27" fill="#e8b48c" stroke-width="1.8" />
+      <path d="M179 29 C182 31 186 31 188 28" fill="none" stroke-width="1.6" />
+      {/* black open-face helmet: gloss band, sharp highlight, a cool rim light */}
+      <path d="M141 16 C139 -3 155 -13 170 -11 C185 -9 194 1 192 12 L177 9 C170 9 168 16 168 24 L168 37 C159 39 147 34 143 26 Z" fill={HELMET} />
+      <path d="M146.5 -0.5 C155 -8.5 171 -10.5 184.5 -4" fill="none" stroke={HELMET_GLOSS} stroke-width="4.5" />
+      <path d="M145 21.5 C142.6 13 143.6 6 146.6 1" fill="none" stroke="#3d4763" stroke-width="2" />
+      <path d="M177 7 L196 3 C198 6 196 10 191 10 Z" fill={HELMET} />
+      <path d="M180 6.2 L193.5 3.6" fill="none" stroke={HELMET_GLOSS} stroke-width="1.6" />
+      <path d="M148 4 C148 -2 152 -6 156 -7" fill="none" stroke="#fff" stroke-width="2.6" stroke-opacity=".9" />
+      <path d="M168 30 L178 36" stroke-width="1.6" />
+      {/* graduation cap, for the campus stop */}
+      <g class="grad-cap">
+        <path d="M146 -14 L170 -24 L198 -14 L172 -4 Z" fill="#14161d" />
+        <path d="M149 -14.2 L170 -22.6 L195 -14" fill="none" stroke="#6b7590" stroke-width="1.4" />
+        <path d="M156 -12 L156 -4 C164 0 178 0 186 -4 L186 -12" fill="#14161d" />
+        <path class="tassel" d="M172 -14 L192 -10 L194 2" fill="none" stroke="#ffc65c" stroke-width="2" />
+      </g>
+    </g>
+    {/* head: helmet off, hair out (parking pose) */}
+    <g class="head-off">
+      <path d="M168 4 C180 2 191 10 191 22 C191 33 182 39 171 37 C162 38 150 32 147 22 C145 12 154 4 168 4 Z" fill="#e8b48c" />
+      <ellipse class="eye" cx="181" cy="17" rx="2.1" ry="2.7" fill={INK} stroke="none" />
+      <path d="M190 19 C194 21 194 26 190 27" fill="#e8b48c" stroke-width="1.8" />
+      <path d="M178 28 C182 33 187 32 189 28" fill="#7a2a22" stroke-width="1.6" />
+      <path d="M145 16 C142 0 156 -9 170 -8 C182 -7 190 0 190 9 C184 5 180 6 176 9 C172 5 166 7 163 11 C160 14 156 16 152 24 C148 22 146 20 145 16 Z" fill="#1d1813" />
+      <circle cx="158" cy="22" r="4.5" fill="#e3ae86" />
+    </g>
+
+    {/* near arm, one variant per pose */}
+    <g class="arm" data-arm="ride">
+      <path d="M162 52 L190 74 L219 55" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L190 74 L219 55" fill="none" stroke={JACKET} stroke-width="10.5" />
+      <path d="M210.5 60.6 L216 57" fill="none" stroke={CUFF} stroke-width="10.5" stroke-linecap="butt" />
+      <circle cx="221" cy="53" r="6.5" fill="#2a2e3a" />
+    </g>
+    <g class="arm" data-arm="wave">
+      <path d="M162 52 L187 38" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L187 38" fill="none" stroke={JACKET} stroke-width="10.5" />
+      <g class="forearm">
+        <path d="M187 38 L203 10" fill="none" stroke={INK} stroke-width="14" />
+        <path d="M187 38 L203 10" fill="none" stroke={JACKET} stroke-width="9.5" />
+        <path d="M197.4 19.8 L200.4 14.6" fill="none" stroke={CUFF} stroke-width="9.5" stroke-linecap="butt" />
+        <path transform="translate(13 8)" d="M186 -4 C184 -12 188 -18 192 -16 L194 -8 L198 -16 C202 -15 202 -10 199 -4 C200 2 194 6 189 3 Z" fill="#e8b48c" stroke-width="2" />
+      </g>
+    </g>
+    <g class="arm" data-arm="point">
+      {/* out below the mirror and past it: "that one!" (half-finger glove) */}
+      <path d="M162 52 L206 44 L245 31" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L206 44 L245 31" fill="none" stroke={JACKET} stroke-width="10.5" />
+      <path d="M234 34.7 L240.5 32.5" fill="none" stroke={CUFF} stroke-width="10.5" stroke-linecap="butt" />
+      <path d="M257 25 L273 18.5" fill="none" stroke={INK} stroke-width="8.5" />
+      <path d="M257 25 L273 18.5" fill="none" stroke="#e8b48c" stroke-width="4.4" />
+      <path d="M244 25 C249 19.5 258 20.5 260 26 C261.5 31 257 36 251 36.5 C246 36.5 242.5 34 242.5 30.5 Z" fill="#2a2e3a" stroke-width="2" />
+      <path d="M251 24 L257 29 M250 29.5 L255 33" fill="none" stroke="#59627a" stroke-width="1.4" />
+    </g>
+    <g class="arm" data-arm="wrench">
+      <path d="M162 52 L186 36" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L186 36" fill="none" stroke={JACKET} stroke-width="10.5" />
+      <g class="forearm">
+        <path d="M186 36 L204 14" fill="none" stroke={INK} stroke-width="14" />
+        <path d="M186 36 L204 14" fill="none" stroke={JACKET} stroke-width="9.5" />
+        <path d="M195.8 24 L200 19" fill="none" stroke={CUFF} stroke-width="9.5" stroke-linecap="butt" />
+        <path d="M204 14 L222 -5" fill="none" stroke={INK} stroke-width="7.5" />
+        <path d="M204 14 L222 -5" fill="none" stroke="#dfe4ec" stroke-width="4" />
+        <path d="M233.9 -9.8 A7 7 0 1 1 225.8 -17.9" fill="none" stroke={INK} stroke-width="8.6" stroke-linecap="butt" />
+        <path d="M233.9 -9.8 A7 7 0 1 1 225.8 -17.9" fill="none" stroke="#dfe4ec" stroke-width="5" stroke-linecap="butt" />
+        <circle cx="205" cy="14" r="6.5" fill="#2a2e3a" />
+      </g>
+    </g>
+  </g>
+
+  <g stroke={INK} stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    {/* LEG SHIELD: deep at the floor, sweeping up to the bars, arched round the front wheel */}
+    <path d="M238 198 C236 150 246 110 258 76 L284 72 C292 100 300 126 304 152 A39 39 0 0 0 249 190 L247 198 Z" fill="var(--paint)" />
+  </g>
+  <path d="M280 78 C288 104 296 128 300 150 L292 152 C290 128 284 104 274 80 Z" fill="#000" opacity=".2" />
+  <path d="M252 90 C247 120 244 150 244 186" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round" />
+
+  <g stroke={INK} stroke-linejoin="round" stroke-linecap="round">
+    {/* the "tie" down the nose: matte black, three chevrons */}
+    <path d="M281 84 L291 86 C295 106 299 128 302 148 L296 151 C292 128 287 106 281 84 Z" fill="#191b22" stroke-width="2.2" />
+    <path d="M288 100 L291.5 104 L294 99.5 M290.5 112 L294 116 L296.5 111.5 M293 124 L296.5 128 L299 123.5" fill="none" stroke="#c3c9d4" stroke-width="1.5" />
+    {/* clear front indicator, low in the shield beside the tie */}
+    <path d="M288 124 L295 126 L298.5 145 L291.5 144 Z" fill="#eef2f7" stroke-width="2" />
+    <path d="M291 128 L294 141.5" stroke="#ffb02e" stroke-width="1.4" />
+
+    {/* FRONT MUDGUARD: deep and glossy, wrapping the tyre to the front */}
+    <path d="M247.6 195.9 A40 40 0 1 1 325.6 199.4 L316.9 197 A31 31 0 1 0 256.5 194.4 Z" fill="var(--paint)" stroke-width="2.6" />
+    <path d="M302.5 162.2 A31 31 0 0 1 316.9 197 L325.6 199.4 A40 40 0 0 0 307 154.4 Z" fill="#000" fill-opacity=".22" stroke="none" />
+    <path d="M258 172 C264 160 276 152 292 151" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" />
+    <circle cx="300" cy="153.5" r="1.8" fill="#fff" stroke="none" />
+  </g>
+
+  {/* FRONT WHEEL */}
+  <g transform="translate(287 189)"><g class="wheel" data-wheel set:html={wheel(true)} /></g>
+
+  <g stroke={INK} stroke-linejoin="round" stroke-linecap="round">
+    {/* steering column */}
+    <path d="M256 78 L261 60" stroke-width="9" />
+    <path d="M256 78 L261 60" stroke="#2a2f3c" stroke-width="5" />
+
+    {/* big chrome mirror on a long stalk: a rounded trapezoid, as on the owner's Sprint */}
+    <path d="M247 48 C243 38 239 30 235 22" fill="none" stroke-width="5.5" />
+    <path d="M247 48 C243 38 239 30 235 22" fill="none" stroke="#dfe4ec" stroke-width="2.8" />
+    <path d="M214 5 C213 0 217 -3 222 -3 L243 0 C248 0.8 249.5 5 247 8.5 L240.5 17.5 C239 19.5 236.5 20.5 233.5 20.2 L220 18.4 C215.5 17.8 213.5 14.5 214.2 11 Z" fill="url(#sc-chrome)" stroke-width="2.4" />
+    <path d="M218 4 C219 1.5 221 0.5 224 0.8 L238 2.6" fill="none" stroke="#fff" stroke-width="1.8" />
+
+    {/* handlebar fairing, angular like the Sprint */}
+    <path d="M232 60 C232 52 238 46 250 46 L290 46 C300 46 307 49 310.5 54 C313.5 58.5 313.5 66 309.5 70 C306.5 73 302 74 296 74 L242 72 C236 72 232 66 232 60 Z" fill="var(--paint)" stroke-width="2.6" />
+    <path d="M236 66 L311 66 C310.6 67.6 310 69 309.5 70 C306.5 73 302 74 296 74 L242 72 C239 72 237 70 236 66 Z" fill="#000" opacity=".22" stroke="none" />
+    <path d="M242 52 L292 51" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.6" />
+    <path d="M246 46 C249 39 264 37 276 40 L281 46 Z" fill="#1b1f2b" stroke-width="2.2" />
+
+    {/* trapezoid headlight in a chrome bezel */}
+    <circle class="head-glow" cx="308" cy="61" r="18" fill="url(#sc-glow)" stroke="none" />
+    <path d="M298 49.5 L312 52 L316.5 60.5 L312.5 70.5 L300 72.5 L295.5 62 Z" fill="url(#sc-chrome)" stroke-width="2.4" />
+    <path class="lens" d="M300.4 53.2 L310.3 55.2 L313.4 61 L310.6 67.8 L301.7 69.2 L298.6 61.8 Z" fill="#fff8de" stroke="none" />
+    <path d="M302 58.5 L311 59.8" stroke="#fff" stroke-width="1.6" />
+  </g>
+</svg>
+
+{/* FRONT VIEW: rider facing the camera, for the middle of a U-turn.
+     Same scale and road line as the side view; ride.ts leans it into the turn. */}
+<svg viewBox="0 -18 160 268" class="scooter-front boil" aria-hidden="true">
+  <defs>
+    <linearGradient id="sc-chrome-f" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f8fb" />
+      <stop offset=".48" stop-color="#cfd5df" />
+      <stop offset=".52" stop-color="#9aa3b3" />
+      <stop offset="1" stop-color="#c9d0db" />
+    </linearGradient>
+    <radialGradient id="sc-glare">
+      <stop offset="0" stop-color="#fffbe8" stop-opacity="1" />
+      <stop offset=".25" stop-color="#ffe7a8" stop-opacity=".55" />
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="80" cy="223" rx="52" ry="6" fill="#000" opacity=".45" />
+  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    {/* the hips of the body, peeking out behind the shield */}
+    <ellipse cx="44" cy="156" rx="16" ry="34" fill="var(--paint)" />
+    <ellipse cx="116" cy="156" rx="16" ry="34" fill="var(--paint)" />
+    <ellipse cx="44" cy="156" rx="16" ry="34" fill="#000" fill-opacity=".3" stroke="none" />
+    <ellipse cx="116" cy="156" rx="16" ry="34" fill="#000" fill-opacity=".3" stroke="none" />
+    {/* rider: torso, backpack straps, knees */}
+    <path d="M50 104 C45 72 48 48 61 38 L99 38 C112 48 115 72 110 104 Z" fill={JACKET} />
+    <path d="M99 38 C112 48 115 72 110 104 L96 104 C101 76 100 54 92 40 Z" fill={JACKET_SHADE} stroke="none" />
+    <path d="M57 44 L55 98 M103 44 L105 98" stroke="#262b3d" stroke-width="5" />
+    <path d="M80 41 L80 104" stroke={BRASS} stroke-width="2" />
+    <ellipse cx="47" cy="106" rx="11" ry="10" fill={JEANS} />
+    <ellipse cx="113" cy="106" rx="11" ry="10" fill={JEANS} />
+    <path d="M72 28 L88 28 L88 40 L72 40 Z" fill="#e3ae86" />
+    <path d="M71 35 L80 44 L74.5 51 L64 40 Z M89 35 L80 44 L85.5 51 L96 40 Z" fill={JACKET_LIGHT} stroke-width="2" />
+    {/* LEG SHIELD, front face */}
+    <path d="M57 74 L103 74 C112 110 120 150 120 192 C120 198 116 200 110 200 L50 200 C44 200 40 198 40 192 C40 150 48 110 57 74 Z" fill="var(--paint)" />
+    <path d="M57 74 C48 110 40 150 40 192 C40 198 44 200 50 200 L56 200 C52 160 56 112 64 74 Z" fill="#fff" fill-opacity=".14" stroke="none" />
+    <path d="M103 74 C112 110 120 150 120 192 C120 198 116 200 110 200 L104 200 C108 160 104 112 96 74 Z" fill="#000" fill-opacity=".2" stroke="none" />
+    {/* the tie and its chevrons */}
+    <path d="M70 80 L90 80 L88 126 L80 138 L72 126 Z" fill="#191b22" />
+    <path d="M74 94 L80 99 L86 94 M74 104 L80 109 L86 104 M74 114 L80 119 L86 114" fill="none" stroke="#c3c9d4" stroke-width="1.6" />
+    <path d="M50 134 L58 136 L59 156 L51 155 Z M110 134 L102 136 L101 156 L109 155 Z" fill="#eef2f7" stroke-width="2" />
+    <path d="M53 139 L54.5 151 M107 139 L105.5 151" stroke="#ffb02e" stroke-width="1.4" />
+    {/* front tyre under a hooded mudguard */}
+    <rect x="71" y="160" width="18" height="61" rx="9" fill="#16181f" />
+    <path d="M57 198 L57 160 C57 146 67 139 80 139 C93 139 103 146 103 160 L103 198 L94 198 L94 166 C94 157 88 152 80 152 C72 152 66 157 66 166 L66 198 Z" fill="var(--paint)" />
+    <path d="M94 198 L94 166 C94 157 88 152 80 152 L80 139 C93 139 103 146 103 160 L103 198 Z" fill="#000" fill-opacity=".2" stroke="none" />
+    <path d="M62 160 C63 150 70 144 79 143" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" />
+    {/* arms out to the grips */}
+    <path d="M54 46 L38 64 L30 62" fill="none" stroke-width="14" />
+    <path d="M54 46 L38 64 L30 62" fill="none" stroke={JACKET} stroke-width="9.5" />
+    <path d="M106 46 L122 64 L130 62" fill="none" stroke-width="14" />
+    <path d="M106 46 L122 64 L130 62" fill="none" stroke={JACKET} stroke-width="9.5" />
+    {/* mirrors on long stalks */}
+    <path d="M38 52 L22 30 M122 52 L138 30" fill="none" stroke-width="5" />
+    <path d="M38 52 L22 30 M122 52 L138 30" fill="none" stroke="#dfe4ec" stroke-width="2.6" />
+    <path d="M4 18 C3 13 7 10 12 10 L30 12 C34 12.5 35.5 17 33.5 21 L29.5 29.5 C28.5 31.8 25.5 33 22.5 32.8 L9.5 31 C5.5 30.4 3.4 27 4 24 Z" fill="url(#sc-chrome-f)" />
+    <path d="M156 18 C157 13 153 10 148 10 L130 12 C126 12.5 124.5 17 126.5 21 L130.5 29.5 C131.5 31.8 134.5 33 137.5 32.8 L150.5 31 C154.5 30.4 156.6 27 156 24 Z" fill="url(#sc-chrome-f)" />
+    <path d="M8 15 C9 13 11 12.5 14 12.8 L27 14.2 M152 15 C151 13 149 12.5 146 12.8 L133 14.2" fill="none" stroke="#fff" stroke-width="1.8" />
+    {/* angular handlebar fairing with the trapezoid headlight */}
+    <path d="M34 58 C34 52 40 48 48 48 L112 48 C120 48 126 52 126 58 L124 66 C122 70 118 72 112 72 L48 72 C42 72 38 70 36 66 Z" fill="var(--paint)" />
+    <path d="M38 66 L122 66 C120 70 117 72 112 72 L48 72 C43 72 40 70 38 66 Z" fill="#000" fill-opacity=".22" stroke="none" />
+    <path d="M62 48 C64 42 96 42 98 48 Z" fill="#1b1f2b" stroke-width="2" />
+    <path d="M64 50 L96 50 L92 70 L68 70 Z" fill="url(#sc-chrome-f)" />
+    <path class="lens" d="M67.5 53 L92.5 53 L89.6 67 L70.4 67 Z" fill="#fff8de" stroke="none" />
+    <circle cx="30" cy="62" r="6.5" fill="#2a2e3a" />
+    <circle cx="130" cy="62" r="6.5" fill="#2a2e3a" />
+  </g>
+  {/* head: open-face helmet, face to the camera */}
+  <g stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="80" cy="6" r="23" fill={HELMET} />
+    <path d="M63 -10 C69 -15.5 80 -17.5 91 -15" fill="none" stroke={HELMET_GLOSS} stroke-width="4" />
+    <path d="M66 2 C66 -4 72 -6 80 -6 C88 -6 94 -4 94 2 L94 18 C94 28 88 33 80 33 C72 33 66 28 66 18 Z" fill="#e8b48c" />
+    <path d="M62 -2 C70 -8 90 -8 98 -2 L96 3 C88 -1 72 -1 64 3 Z" fill={HELMET} />
+    <path d="M66 18 L62 30 M94 18 L98 30" fill="none" stroke-width="1.6" />
+    <ellipse class="eye" cx="74" cy="10" rx="2" ry="2.6" fill={INK} stroke="none" />
+    <ellipse class="eye" cx="86" cy="10" rx="2" ry="2.6" fill={INK} stroke="none" />
+    <path d="M70 5 L77 4.4 M83 4.4 L90 5" stroke-width="1.6" />
+    <path d="M74 22 C77 25 83 25 86 22" fill="none" stroke-width="1.6" />
+    <path d="M60 -8 C64 -14 70 -17 76 -18" fill="none" stroke="#fff" stroke-width="2.6" />
+    <g class="grad-cap">
+      <path d="M46 -24 L114 -24 L104 -14 L56 -14 Z" fill="#14161d" />
+      <path d="M48 -23.2 L112 -23.2" fill="none" stroke="#6b7590" stroke-width="1.4" />
+      <path d="M62 -14 L62 -6 C72 -2 88 -2 98 -6 L98 -14" fill="#14161d" />
+      <path class="tassel" d="M80 -22 L106 -20 L108 -4" fill="none" stroke="#ffc65c" stroke-width="2" />
+    </g>
+  </g>
+  {/* the headlight shining straight into the camera */}
+  <circle class="head-glare" cx="80" cy="61" r="62" fill="url(#sc-glare)" />
+  <ellipse class="head-glare" cx="80" cy="61" rx="90" ry="2.4" fill="#fffbe8" opacity=".55" />
+</svg>
+
+{/* road dust kicked up at the apex of a U-turn */}
+<span class="turn-dust" aria-hidden="true"><i></i><i></i><i></i></span>
+
+{/* comic bubbles (HTML so the type renders crisply) */}
+<span class="bubble bubble-brmm" aria-hidden="true">BRMM!</span>
+<span class="bubble bubble-talk" aria-hidden="true">Let's talk!</span>
+<span class="bubble bubble-bye" aria-hidden="true">Goodbye!</span>
+{bubble && <span class="bubble bubble-note" aria-hidden="true">{bubble}</span>}

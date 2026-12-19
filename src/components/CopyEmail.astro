@@ -1,0 +1,15 @@
+---
+/** Copies the email; announces the result to screen readers. Hidden without JS. */
+interface Props {
+  email: string;
+  class?: string;
+  label?: string;
+}
+const { email, class: className, label = "Copy email" } = Astro.props;
+---
+
+<button type="button" class:list={["btn btn-ghost js-only", className]} data-copy={email}>
+  <span data-copy-label>{label}</span>
+  <span aria-hidden="true" class="text-dim">⧉</span>
+  <span class="sr-only" role="status" data-copy-status></span>
+</button>

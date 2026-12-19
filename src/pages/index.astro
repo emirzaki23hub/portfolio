@@ -1,0 +1,27 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Scene from "@/components/ride/Scene.astro";
+import Chapters from "@/components/ride/Chapters.astro";
+import Hud from "@/components/ride/Hud.astro";
+import { getPortfolioData } from "@/lib/strapi";
+import { buildChapters } from "@/lib/ride";
+import "@/styles/ride.css";
+
+const data = await getPortfolioData();
+const chapters = buildChapters(data);
+---
+
+<Layout
+  title="Emirzaki | Front-End Developer, Jakarta"
+  description="Muhammad Emirzaki, front-end developer in Jakarta. Take a night ride through my work: UNJ, Adala, iSeller, Multi Bit Group Asia, and the projects I have shipped."
+  overlayHeader
+  footer={false}
+>
+  <div class="ride" data-ride style={`--n:${chapters.length}`}>
+    <Scene chapters={chapters} />
+    <Chapters chapters={chapters} data={data} />
+    {/* measured by ride.ts: the extra scroll after the last stop, where the rider rides off */}
+    <div class="ride-exit" data-ride-exit aria-hidden="true"></div>
+  </div>
+  <Hud chapters={chapters} />
+</Layout>

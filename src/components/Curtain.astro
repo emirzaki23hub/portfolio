@@ -1,0 +1,19 @@
+---
+/**
+ * Garage-door curtain. Persists across ClientRouter navigations, so it must
+ * hold nothing that changes per page.
+ */
+---
+
+<div class="curtain" id="curtain" aria-hidden="true" transition:persist>
+  <div class="curtain-panel top">
+    <div class="curtain-mark mb-6 flex flex-col items-center gap-3">
+      <span class="display text-4xl text-fg">EZ<span class="text-speed">.</span></span>
+    </div>
+  </div>
+  <div class="curtain-panel bottom">
+    <div class="curtain-mark mt-6 h-px w-40 overflow-hidden bg-line">
+      <div class="curtain-fill rev-bar h-full w-full" style="--progress: 1"></div>
+    </div>
+  </div>
+</div>

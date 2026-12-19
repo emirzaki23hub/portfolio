@@ -1,0 +1,143 @@
+---
+/**
+ * The chapters, as comic captions: a narration tag (where we are), comic
+ * lettering for the heading, and the text in caption boxes. In the live ride
+ * each .pop piece pops in after the one before (--i) as the chapter scrolls
+ * into the reading window (ride.ts adds .is-in). Without JS or with reduced
+ * motion everything is simply there.
+ */
+import CopyEmail from "@/components/CopyEmail.astro";
+import type { Chapter } from "@/lib/ride";
+import type { PortfolioData } from "@/lib/strapi";
+
+interface Props {
+  chapters: Chapter[];
+  data: PortfolioData;
+}
+const { chapters, data } = Astro.props;
+const p = data.personalInfo;
+const groups = [...new Set(data.skills.map((s) => s.category))].map((category) => ({
+  category,
+  skills: data.skills.filter((s) => s.category === category),
+}));
+const light = (n: number) => (n <= 2 ? "bg-data" : n <= 4 ? "bg-lamp" : "bg-speed");
+/** pop-in order within a chapter */
+const at = (i: number) => `--i:${i}`;
+---
+
+<div class="ride-content">
+  <div class="ride-window">
+  <div class="ride-track" data-track>
+  {
+    chapters.map((c, k) => {
+      const [km, ...where] = c.kicker.split(" · ");
+      const lead = c.kind === "intro" || c.kind === "project";
+      const links = c.links && (
+        <div class="cap-actions pop" style={at(5)}>
+          {c.links.map((l) => (
+            <a
+              href={l.href}
+              class:list={["btn", l.primary ? "btn-primary" : "btn-ghost"]}
+              {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            >
+              {l.label}
+              {!l.external && <span class="arrow" aria-hidden="true">→</span>}
+              {l.external && <span class="sr-only">(opens in a new tab)</span>}
+            </a>
+          ))}
+        </div>
+      );
+      return (
+        <section id={c.id} class="chapter" data-chapter={k} data-kind={c.kind} aria-labelledby={`${c.id}-h`}>
+          <div class="chapter-inner container-x">
+            <div class="chapter-main">
+              <p class="cap-tag pop" style={at(0)}>
+                <span class="ch-km">{km}</span>
+                <span>{where.join(" · ")}</span>
+              </p>
+
+              {c.kind === "intro" ? (
+                <h1 id={`${c.id}-h`} class="ch-name lettering pop" style={at(1)}>{c.heading}</h1>
+              ) : (
+                <h2 id={`${c.id}-h`} class:list={[c.kind === "edu" || c.kind === "job" ? "ch-years" : "ch-title", "lettering pop"]} style={at(1)}>
+                  {c.heading}
+                </h2>
+              )}
+
+              {c.sub && <p class:list={["cap cap-sub pop", { "is-lead": lead }]} style={at(2)}>{c.sub}</p>}
+              {c.body && c.kind !== "intro" && <p class="cap cap-body pop" style={at(3)}>{c.body}</p>}
+
+              {c.kind === "garage" && data.skills.some((s) => s.level) && (
+                <p class="label pop" style={at(3)}>Shift lights = self-rated, 5 is redline</p>
+              )}
+            </div>
+
+            {c.kind === "intro" && (
+              <div class="chapter-side is-low">
+                {c.body && <p class="cap cap-body pop" style={at(3)}>{c.body}</p>}
+                <div class="cap-actions pop" style={at(4)}>
+                  <a href={`#${chapters[1]?.id}`} class="btn btn-primary">
+                    Start the ride <span class="arrow" aria-hidden="true">↓</span>
+                  </a>
+                  <span class="label">or just scroll</span>
+                </div>
+              </div>
+            )}
+
+            {(c.kind === "project" || c.kind === "park") && (
+              <div class="chapter-side is-low">
+                {c.kind === "park" && <a href={`mailto:${p.email}`} class="cap cap-email pop" style={at(3)}>{p.email}</a>}
+                {c.kind === "park" && <div class="pop" style={at(4)}><CopyEmail email={p.email} /></div>}
+                {c.chips && (
+                  <ul class="stickers pop" style={at(4)} aria-label="Stack">
+                    {c.chips.map((t) => <li class="chip">{t}</li>)}
+                  </ul>
+                )}
+                {links}
+              </div>
+            )}
+
+            {c.list && (
+              <div class="chapter-side">
+                <p class="cap-tag is-small pop" style={at(3)}>{c.list.title}</p>
+                <ul class="cap-list">
+                  {c.list.items.map((it, j) => (
+                    <li class="cap pop" style={at(4 + j)}>{it}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {c.kind === "garage" && (
+              <div class="chapter-side chapter-side-wide">
+                <dl class="cap-panel pop" style={at(3)}>
+                  {groups.map((g) => (
+                    <div>
+                      <dt>{g.category}</dt>
+                      <dd>
+                        <ul>
+                          {g.skills.map((s) => (
+                            <li class="chip" title={s.level ? `Proficiency ${s.level} of 5` : undefined}>
+                              {s.name}
+                              {s.level && (
+                                <span class="flex gap-0.5" role="img" aria-label={`proficiency ${s.level} of 5`}>
+                                  {[1, 2, 3, 4, 5].map((n) => <span class:list={["h-2 w-1", n <= s.level! ? light(n) : "bg-line"]} />)}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    })
+  }
+  </div>
+  </div>
+</div>

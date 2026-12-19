@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Fonts: self-hosted, latin subset, variable. Archivo carries both the
+   width (wdth 62–125) and weight axes, so display and body share one file.
+------------------------------------------------------------------- */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-var.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-var.woff2") format("woff2-variations");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ------------------------------------------------------------------
+   Tokens. All text/surface pairs are WCAG AA: fg 15.9:1, dim 7.8:1,
+   speed 5.8:1, data 11.9:1 on --color-ink. The comic paper and ink are
+   in comic.css.
+------------------------------------------------------------------- */
+@theme {
+  --color-ink: #070b16;
+  --color-fg: #e6eaf2;
+  --color-dim: #9aa6bd;
+  --color-line: #243049;
+  --color-speed: #ff4d2e;
+  --color-data: #2ee6a6;
+  --color-warn: #ffc233;
+  --color-lamp: #ffc65c;
+
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.2;
+
+  --ease-out-quint: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-door: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --gutter: clamp(1.25rem, 0.5rem + 3vw, 3rem);
+    --header-h: 3.5rem;
+  }
+  html {
+    background: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: calc(var(--header-h) + 1.5rem);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body {
+    min-height: 100dvh;
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+    line-height: 1.6;
+  }
+  ::selection { background: var(--color-lamp); color: var(--color-ink); }
+  :root { --paint: #2a4f86; }
+  :focus-visible {
+    outline: 2px solid var(--color-data);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  h1, h2, h3 { text-wrap: balance; }
+  [tabindex="-1"]:focus { outline: none; }
+  html:not(.js) .js-only { display: none !important; }
+  p { text-wrap: pretty; }
+}
+
+/* Lenis smooth scroll (from lenis/dist/lenis.css) */
+html.lenis, html.lenis body { height: auto; }
+html.lenis { scroll-behavior: auto !important; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Mono uppercase label used for indices and readouts */
+  .label {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-dim);
+  }
+
+  /* Wide display type: the identity of the site */
+  .display {
+    font-stretch: 125%;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 40rem) {
+    .display { font-stretch: 112%; }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0 1.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border: 1px solid var(--color-line);
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--ease-out-quint);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--color-lamp); border-color: var(--color-lamp); color: var(--color-ink); }
+  .btn-primary:hover { background: var(--color-fg); border-color: var(--color-fg); }
+  .btn-ghost:hover { border-color: var(--color-fg); }
+  .btn .arrow { transition: transform 0.25s var(--ease-out-quint); }
+  .btn:hover .arrow { transform: translateX(4px); }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--color-dim);
+    border: 1px solid var(--color-line);
+    background: color-mix(in oklab, var(--color-ink) 60%, transparent);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Motion. Only transform and opacity animate.
+------------------------------------------------------------------- */
+
+/* Scroll reveal: hidden only once JS has confirmed it will reveal them. */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--ease-out-quint), transform 0.8s var(--ease-out-quint);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+html.js [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* Rev bar: scroll progress as a shift light strip. CSS scroll timeline,
+   with a JS fallback that writes --progress. */
+.rev-bar {
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  background: linear-gradient(90deg, var(--color-data) 0 55%, var(--color-warn) 55% 80%, var(--color-speed) 80%);
+  mask-image: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 12px);
+}
+@supports (animation-timeline: scroll()) {
+  /* longhands on purpose: the minifier folds animation-timeline into the
+     animation shorthand, which browsers then reject */
+  .rev-bar { animation-name: rev-fill; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root); }
+}
+@keyframes rev-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Status dot */
+@keyframes pulse { 50% { opacity: 0.35; } }
+.pulse { animation: pulse 2s ease-in-out infinite; }
+
+/* ------------------------------------------------------------------
+   Garage-door curtain: intro (first visit per session, pure CSS) and
+   page transitions (class toggled by src/scripts/app.ts).
+------------------------------------------------------------------- */
+.curtain { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.curtain-panel {
+  position: absolute;
+  inset-inline: 0;
+  height: 50.5%;
+  background: var(--color-ink);
+  display: flex;
+  justify-content: center;
+  transition: transform 0.55s var(--ease-door);
+}
+/* 101%: keeps the door's bottom edge from rounding into the first pixel row */
+.curtain-panel.top { top: 0; transform: translateY(-101%); align-items: flex-end; border-bottom: 1px solid var(--color-line); }
+.curtain-panel.bottom { bottom: 0; transform: translateY(100%); align-items: flex-start; }
+.curtain.is-closed { pointer-events: auto; }
+.curtain.is-closed .curtain-panel { transform: none; }
+.curtain-mark { opacity: 0; transition: opacity 0.2s; }
+.curtain.is-closed .curtain-mark { opacity: 1; transition-delay: 0.25s; }
+
+@keyframes door-up { from { transform: none; } to { transform: translateY(-101%); } }
+@keyframes door-down { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes mark-out { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+html.intro .curtain-panel.top { animation: door-up 0.75s 0.45s var(--ease-door) both; }
+html.intro .curtain-panel.bottom { animation: door-down 0.75s 0.45s var(--ease-door) both; }
+html.intro .curtain-mark { animation: mark-out 0.6s both; }
+html.intro .curtain-fill { animation: rev-fill 0.45s var(--ease-out-quint) both; transform-origin: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html.js [data-reveal] { opacity: 1; transform: none; }
+  .curtain { display: none; }
+}

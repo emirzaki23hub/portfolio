@@ -1,0 +1,34 @@
+---
+import { NAV } from "@/lib/site";
+import { getPortfolioData } from "@/lib/strapi";
+
+const { personalInfo } = await getPortfolioData();
+const year = new Date().getFullYear();
+---
+
+{/* the road goes on under the scooter (see RoadStrip.astro); positioned, so
+     it paints over the page's fixed night sky */}
+<footer class="relative z-1 bg-[#0a0e19]">
+  <div class="container-x grid gap-10 py-12 md:grid-cols-3 md:items-end">
+    <div class="space-y-3">
+      <a href="/" class="display text-3xl leading-none">EZ<span class="text-speed">.</span></a>
+      <p class="label">&copy; {year} {personalInfo.name}</p>
+    </div>
+
+    <nav aria-label="Footer">
+      <ul class="flex flex-wrap gap-x-6 gap-y-2">
+        {NAV.map((item) => <li><a href={item.href} class="label hover:!text-fg">{item.label}</a></li>)}
+        <li><a href={personalInfo.github} class="label hover:!text-fg" rel="me noopener" target="_blank">GitHub ↗</a></li>
+        <li><a href={personalInfo.linkedin} class="label hover:!text-fg" rel="me noopener" target="_blank">LinkedIn ↗</a></li>
+      </ul>
+    </nav>
+
+    <div class="space-y-2 md:text-right">
+      <p class="label flex items-center gap-2 md:justify-end">
+        <span class="size-1.5 rounded-full bg-data" aria-hidden="true"></span>
+        <span><span lang="id">Hati-hati di jalan</span> · ride safe</span>
+      </p>
+      <p class="label">Built with Astro · Jakarta, GMT+7</p>
+    </div>
+  </div>
+</footer>

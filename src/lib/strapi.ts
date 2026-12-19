@@ -1,22 +1,40 @@
-import { portfolioData, Project, Skill, Experience } from "@/data";
+import {
+  portfolioData,
+  type Experience,
+  type Project,
+  type Skill,
+} from "@/data";
 
-const STRAPI_URL =
-  process.env.NEXT_PUBLIC_STRAPI_URL?.replace(/\/$/, "") ||
-  "https://cms.strapi-emir.my.id";
+/**
+ * Build-time Strapi client. Every request runs once per build (memoized), and
+ * any failure falls back to the local data in src/data so a CMS outage never
+ * breaks a deploy.
+ */
+
+const STRAPI_URL = (
+  import.meta.env.STRAPI_URL ||
+  import.meta.env.NEXT_PUBLIC_STRAPI_URL ||
+  "https://cms.strapi-emir.my.id"
+).replace(/\/$/, "");
+
+const STRAPI_TOKEN: string | undefined = import.meta.env.STRAPI_API_TOKEN;
 
 async function strapiGet<T>(query: string): Promise<T | null> {
   try {
     const res = await fetch(`${STRAPI_URL}/api/${query}`, {
       headers: {
         "Content-Type": "application/json",
-        ...(process.env.STRAPI_API_TOKEN
-          ? { Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}` }
-          : {}),
+        ...(STRAPI_TOKEN ? { Authorization: `Bearer ${STRAPI_TOKEN}` } : {}),
       },
+      signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[strapi] ${query.split("?")[0]} → HTTP ${res.status}, using local data`);
+      return null;
+    }
     return (await res.json()) as T;
-  } catch {
+  } catch (err) {
+    console.warn(`[strapi] ${query.split("?")[0]} → ${(err as Error).message}, using local data`);
     return null;
   }
 }
@@ -37,6 +55,16 @@ function formatMonth(d?: string | null): string {
     : date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\w\s-]/g, "")
+    .trim()
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-");
+}
+
 const CATEGORY_MAP: Record<string, Project["category"]> = {
   frontend: "Frontend",
   fullstack: "Fullstack",
@@ -47,12 +75,12 @@ const CATEGORY_MAP: Record<string, Project["category"]> = {
 /* ---------- mappers ---------- */
 
 function mapProject(row: any, fallbackById: Map<string, Project>): Project {
-  const key = String(row.slug ?? row.id);
+  const key = slugify(String(row.slug ?? row.id));
   const fb = fallbackById.get(key);
   return {
     id: key,
     title: row.title ?? fb?.title ?? "",
-    description: row.shortDescription ?? fb?.description ?? "",
+    description: row.shortDescription || fb?.description,
     longDescription: row.fullDescription ?? fb?.longDescription,
     image: mediaUrl(row.featuredImage) ?? fb?.image,
     tech:
@@ -63,6 +91,8 @@ function mapProject(row: any, fallbackById: Map<string, Project>): Project {
       CATEGORY_MAP[String(row.category ?? "").toLowerCase()] ??
       fb?.category ??
       "Frontend",
+    year: row.year ? String(row.year) : fb?.year,
+    role: row.role ?? fb?.role,
     liveUrl: row.liveUrl ?? fb?.liveUrl,
     githubUrl: row.githubUrl ?? fb?.githubUrl,
     featured: row.isFeatured ?? fb?.featured ?? false,
@@ -81,22 +111,28 @@ function mapExperience(row: any): Experience {
   };
 }
 
+/**
+ * Strapi stores names only, so levels come from the local data (a tool it does
+ * not know gets none). Tools listed only there are kept, as with projects.
+ */
 function mapSkills(rows: any[]): Skill[] {
+  const local = new Map(portfolioData.skills.map((s) => [s.name.toLowerCase(), s]));
   const out: Skill[] = [];
   for (const cat of rows) {
-    const category = cat.name as Skill["category"];
     for (const name of Array.isArray(cat.skills) ? cat.skills : []) {
-      out.push({ name, category, level: 4 });
+      const key = String(name).toLowerCase();
+      out.push({ name, category: cat.name, level: local.get(key)?.level });
+      local.delete(key);
     }
   }
-  return out;
+  return [...out, ...local.values()];
 }
 
 /* ---------- public API ---------- */
 
 export type PortfolioData = typeof portfolioData;
 
-export async function getPortfolioData(): Promise<PortfolioData> {
+async function load(): Promise<PortfolioData> {
   const [profileRes, projRes, expRes, skillRes] = await Promise.all([
     strapiGet<any>(`emirzaki-profile?populate=*`),
     strapiGet<any>(
@@ -106,9 +142,8 @@ export async function getPortfolioData(): Promise<PortfolioData> {
     strapiGet<any>(`emirzaki-skills?sort=order:asc`),
   ]);
 
-  const data: PortfolioData = JSON.parse(JSON.stringify(portfolioData));
+  const data: PortfolioData = structuredClone(portfolioData);
 
-  // personalInfo <- emirzaki-profile single type
   const p = profileRes?.data;
   if (p) {
     data.personalInfo = {
@@ -128,7 +163,6 @@ export async function getPortfolioData(): Promise<PortfolioData> {
     };
   }
 
-  // projects
   const projectRows: any[] = projRes?.data ?? [];
   if (projectRows.length) {
     const fallbackById = new Map(portfolioData.projects.map((pr) => [pr.id, pr]));
@@ -138,13 +172,19 @@ export async function getPortfolioData(): Promise<PortfolioData> {
     data.projects = [...fromStrapi, ...extras];
   }
 
-  // experiences
   const expRows: any[] = expRes?.data ?? [];
   if (expRows.length) data.experiences = expRows.map(mapExperience);
 
-  // skills
   const skillRows: any[] = skillRes?.data ?? [];
   if (skillRows.length) data.skills = mapSkills(skillRows);
 
-  return JSON.parse(JSON.stringify(data)) as PortfolioData;
+  return data;
+}
+
+let cache: Promise<PortfolioData> | undefined;
+
+/** Memoized: every page in one build shares the same fetch. */
+export function getPortfolioData(): Promise<PortfolioData> {
+  cache ??= load();
+  return cache;
 }

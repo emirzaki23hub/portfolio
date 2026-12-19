@@ -1,0 +1,196 @@
+/* =====================================================================
+   Every page that is not the ride (work, case studies, 404) set in the
+   same world: the night sky behind, comic panels for content (comic.css),
+   and a stretch of the ride's road with the scooter at the foot.
+   ===================================================================== */
+
+.night-page {
+  position: relative;
+  z-index: 0; /* keeps the fixed sky between the body colour and the content */
+  padding-top: clamp(2.5rem, 1rem + 5vw, 5rem);
+  overflow: clip;
+}
+.night-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#03060f 0%, #08102a 45%, #141a3a 80%, #2a1d36 100%);
+}
+.night-stars { position: absolute; inset: 0; background-repeat: repeat; mask-image: linear-gradient(#000 50%, transparent 85%); }
+.night-moon {
+  position: absolute;
+  top: 16%;
+  right: 6vw;
+  width: clamp(40px, 4.4vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #fffaf0, #ece2c6 58%, #cbbf9f);
+  box-shadow: 0 0 80px 18px rgb(255 236 190 / 0.14);
+}
+
+/* ---------- page heading ---------- */
+.page-head { display: grid; justify-items: start; gap: 1.2rem; }
+.page-title {
+  margin-block: 0.06em 0.1em;
+  font-size: clamp(2.8rem, 1.2rem + 7vw, 8rem);
+  font-stretch: 110%;
+  line-height: 0.9;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* a one-screen page (404): the road runs along the foot of the first screen */
+.night-page.is-scene { display: flex; flex-direction: column; min-height: calc(100svh - var(--header-h)); padding-top: 0; }
+.is-scene .page-head { margin-block: auto; padding-block: clamp(1.25rem, 4svh, 3rem); }
+.is-scene .roadside { flex: none; height: clamp(230px, 44svh, 520px); margin-top: 0; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
+.crumbs a.cap-tag { padding-left: 0.75em; background: var(--paper); }
+.crumbs a.cap-tag:hover { background: #fff; translate: -1px -1px; }
+
+/* ---------- the comic page: project panels in a 7/5, 5/7 rhythm ---------- */
+.comic-page {
+  display: grid;
+  gap: clamp(1.75rem, 1.2rem + 1.5vw, 2.5rem);
+  margin-top: clamp(2rem, 1rem + 3vw, 3.5rem);
+}
+.comic-page > li { min-height: clamp(21rem, 62vw, 27rem); }
+@media (min-width: 48rem) {
+  .comic-page { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: clamp(21rem, 33vw, 31rem); }
+  .comic-page > li { min-height: 0; grid-column: span 6; }
+  .comic-page > :nth-child(4n + 1 of :not([hidden])), .comic-page > :nth-child(4n of :not([hidden])) { grid-column: span 7; }
+  .comic-page > :nth-child(4n + 2 of :not([hidden])), .comic-page > :nth-child(4n + 3 of :not([hidden])) { grid-column: span 5; }
+}
+
+/* a framed panel: ink line, paper gutter, hard shadow */
+.panel, .next-stop {
+  position: relative;
+  border: 3px solid var(--ink);
+  outline: 6px solid var(--paper);
+  background: #101830;
+  box-shadow: 7px 7px 0 6px var(--ink);
+  transition: translate 0.25s var(--ease-out-quint), box-shadow 0.25s var(--ease-out-quint);
+}
+:is(.panel, .next-stop):hover { translate: -3px -3px; box-shadow: 11px 11px 0 6px var(--ink); }
+:is(.panel, .next-stop):has(:focus-visible), .next-stop:focus-visible { outline-color: var(--color-data); }
+
+.panel { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.panel-art { position: absolute; inset: 0; overflow: hidden; }
+.panel-art :is(img, picture) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: scale 0.7s var(--ease-out-quint); }
+.panel:hover .panel-art img { scale: 1.04; }
+/* night falls over the foot of the panel, printed in halftone dots */
+.panel-art::before, .panel-art::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.panel-art::before { background: linear-gradient(to top, rgb(7 11 22 / 0.92) 6%, rgb(7 11 22 / 0.55) 38%, transparent 68%); }
+.panel-art::after {
+  background-image: radial-gradient(rgb(11 16 32 / 0.6) 1.1px, transparent 1.4px);
+  background-size: 6px 6px;
+  mask-image: linear-gradient(to top, #000 20%, transparent 75%);
+}
+.panel-tag { position: absolute; z-index: 2; top: -0.9rem; left: 1rem; }
+.panel-text { position: relative; z-index: 2; display: grid; justify-items: start; gap: 0.75rem; padding: 1.2rem 1.2rem 1.3rem; }
+.panel-title { font-size: clamp(1.9rem, 1.1rem + 2.4vw, 3.4rem); font-stretch: 85%; line-height: 0.95; text-transform: uppercase; overflow-wrap: anywhere; }
+.panel-title a::after { content: ""; position: absolute; inset: 0; z-index: 3; }
+.panel-title a:focus-visible { outline: none; }
+.panel-text .cap { padding: 0.5em 0.8em; font-size: 0.9375rem; line-height: 1.4; }
+.panel-text .chip { font-size: 0.6875rem; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: clamp(2rem, 1rem + 3vw, 3rem); }
+.filters .btn { min-height: 2.5rem; padding-inline: 1rem; }
+
+/* ---------- case study: the billboard, up close ---------- */
+.billboard {
+  position: relative;
+  margin-top: clamp(3.6rem, 2.5rem + 3vw, 5rem);
+  border: 3px solid var(--ink);
+  outline: clamp(6px, 0.9vw, 12px) solid #28324f;
+  background: #101830;
+  box-shadow: 10px 12px 0 clamp(6px, 0.9vw, 12px) var(--ink);
+}
+.billboard img { display: block; width: 100%; height: auto; }
+/* lit from above by its spotlights */
+.billboard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(255 226 160 / 0.28), transparent 32%);
+  pointer-events: none;
+}
+.billboard-lamps { position: absolute; left: 6%; right: 6%; bottom: 100%; display: flex; justify-content: space-between; pointer-events: none; }
+.billboard-lamps svg { width: clamp(36px, 4.5vw, 64px); height: auto; overflow: visible; }
+
+.case-body { display: grid; gap: 2.5rem 3rem; margin-top: clamp(3.5rem, 2rem + 4vw, 5.5rem); }
+.case-body > section { display: grid; justify-items: start; gap: 1.1rem; align-content: start; }
+.case-body .cap-body { margin-left: 0; font-size: 1.0625rem; max-width: min(100%, 44rem); }
+.case-body .cap-body:nth-of-type(even) { --tilt: 0.4deg; margin-left: clamp(0rem, 2vw, 1.5rem); }
+.facts { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+.facts .cap:nth-child(odd) { --tilt: -0.7deg; }
+.facts .cap:nth-child(even) { --tilt: 0.6deg; }
+.facts dt { font: 700 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.72; }
+.facts dd { font-weight: 700; line-height: 1.3; }
+@media (min-width: 48rem) {
+  .case-body { grid-template-columns: 1fr 1fr; }
+  .case-story { grid-column: 1 / -1; }
+}
+@media (min-width: 64rem) {
+  .case-body:has(.case-story) { grid-template-columns: 7fr 5fr; grid-template-rows: auto 1fr; }
+  .case-body .case-story { grid-column: 1; grid-row: 1 / span 2; }
+}
+
+/* ---------- next and previous stop ---------- */
+.next-stops { display: grid; gap: 2rem; margin-top: clamp(4rem, 2rem + 6vw, 7rem); }
+@media (min-width: 48rem) { .next-stops { grid-template-columns: 1fr 1fr; } }
+.next-stop { display: grid; justify-items: start; align-content: center; gap: 0.8rem; padding: 1.6rem 1.4rem 1.8rem; }
+.next-stop.is-next { justify-items: end; text-align: right; }
+.next-stop .lettering { font-size: clamp(1.7rem, 1rem + 2.4vw, 3.2rem); font-stretch: 85%; line-height: 0.95; text-transform: uppercase; overflow-wrap: anywhere; }
+.next-stop .arrow { display: inline-block; color: var(--accent); transition: translate 0.25s var(--ease-out-quint); }
+.next-stop:hover .arrow { translate: 5px 0; }
+.next-stop.is-prev:hover .arrow { translate: -5px 0; }
+
+/* ---------- panels slide in as they scroll into view ---------- */
+@keyframes panel-in { from { opacity: 0; translate: 0 28px; rotate: 0.8deg; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.js :is(.panel, .next-stop)[data-reveal] { opacity: 0; transform: none; transition: translate 0.25s var(--ease-out-quint), box-shadow 0.25s var(--ease-out-quint); }
+  html.js :is(.panel, .next-stop)[data-reveal].is-in { opacity: 1; animation: panel-in 0.6s var(--ease-out-quint) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+}
+
+/* ---------- the road at the foot of the page (RoadStrip.astro) ----------
+   The ride's scene to the same proportions, measured from the strip's own
+   height (cqh), so the scooter, the lamps and the buildings keep their
+   real sizes against each other. */
+.roadside {
+  container-type: size;
+  position: relative;
+  height: clamp(300px, 52svh, 560px);
+  margin-top: clamp(3rem, 2rem + 5vw, 6rem);
+  overflow: clip;
+}
+.roadside > * { --sw: 37cqh; --m: calc(var(--sw) / 2.47); --mk: calc(var(--m) * 0.7); }
+:is(.rs-far, .rs-mid, .rs-lamps) {
+  position: absolute;
+  inset: auto 0 33cqh 0;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: auto 100%;
+}
+.rs-far { height: 58cqh; }
+.rs-mid { height: 49cqh; }
+.rs-lamps { height: 62cqh; background-position: 12vw bottom; }
+.rs-road { position: absolute; inset: auto 0 0; height: 33cqh; background: linear-gradient(#3a4360 0 2px, #1b2235 2px 9%, #0a0e19 9%); }
+.rs-lane { position: absolute; inset: auto 0 15cqh; height: 4px; background: repeating-linear-gradient(90deg, rgb(230 234 242 / 0.55) 0 70px, transparent 70px 170px); }
+.rs-prop { position: absolute; bottom: 31cqh; left: 58%; display: flex; align-items: flex-end; }
+.roadside .scooter-wrap { left: 8vw; bottom: 3.6cqh; }
+/* measured from the bottom, so it clears the rider's head at any size */
+.roadside .bubble-note { left: 40%; bottom: 101%; rotate: 4deg; opacity: 1; scale: 1; }
+@media (max-width: 47.99rem) {
+  .roadside .scooter-wrap { left: 6vw; }
+  .rs-prop { left: 64%; }
+}
+/* rides in and parks when the strip scrolls into view, then says its line */
+@keyframes rs-roll { from { transform: rotate(-1080deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  html.js .roadside[data-reveal] { opacity: 1; transform: none; transition: none; }
+  html.js .roadside[data-reveal] .scooter-wrap { translate: -75vw 0; }
+  html.js .roadside[data-reveal].is-in .scooter-wrap { translate: 0 0; transition: translate 2s cubic-bezier(0.16, 0.84, 0.3, 1); }
+  html.js .roadside[data-reveal].is-in .wheel { animation: rs-roll 2s cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+  html.js .roadside[data-reveal] .bubble-note { opacity: 0; scale: 0.4; }
+  html.js .roadside[data-reveal].is-in .bubble-note { opacity: 1; scale: 1; transition-delay: 1.8s; }
+}

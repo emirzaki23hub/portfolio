@@ -1,38 +1,37 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# emirzaki.my.id
 
-## Getting Started
+Portfolio of Muhammad Emirzaki. Astro (static output), Tailwind v4, Strapi as a build-time CMS.
 
-First, run the development server:
+## Commands
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server at http://localhost:4321 |
+| `npm run build` | Type-check (`astro check`) then build to `dist/` |
+| `npm run preview` | Serve the built `dist/` |
+
+## Content
+
+Content is fetched from Strapi **at build time** (`src/lib/strapi.ts`). If Strapi is unreachable, the build
+uses the local data in `src/data/index.ts`, so a CMS outage never breaks a deploy. Copy `.env.example` to `.env`
+and set `STRAPI_URL` and a read-only `STRAPI_API_TOKEN`.
+
+Project images: remote Strapi/MinIO URLs are optimized at build; local fallbacks live in `src/assets/projects/`.
+
+## Structure
+
+```
+src/
+├─ layouts/Layout.astro       SEO, JSON-LD, ClientRouter, curtain, skip link
+├─ pages/                     index, work/, work/[slug], 404, robots.txt
+├─ components/                static .astro components (home/ = home sections)
+├─ scripts/app.ts             all client JS: door transition, reveal, clock, copy, menu, filter
+├─ lib/                       strapi client, site constants, image resolver
+└─ styles/global.css          tokens (@theme), fonts, bento, motion
+public/fonts/                 self-hosted Archivo + JetBrains Mono (OFL)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
-
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
-
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
-
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+`dist/` is plain static files. For Nginx, serve it with `try_files $uri $uri/ =404;` and `error_page 404 /404.html;`.
+URLs use trailing slashes (`/work/adgi/`).
