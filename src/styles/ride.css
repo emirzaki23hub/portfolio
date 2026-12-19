@@ -15,7 +15,6 @@
 
 /* The header tucks away while you ride on (ride.ts), so the reading window
    can use its room; keyboard focus always brings it back. */
-@property --head { syntax: "<length>"; inherits: true; initial-value: 0px; }
 [data-header] { transition: translate 0.35s var(--ease-out-quint), opacity 0.3s; }
 [data-header].is-tucked:not(:focus-within) { translate: 0 -100%; opacity: 0; }
 
@@ -109,7 +108,7 @@
 /* U-turn (ride.ts): the side view squashes toward edge-on and mirrors; near
    head-on it hands over to the front view, which leans into the turn. */
 .scooter-wrap { transform-origin: 50% 100%; }
-.scooter-wrap > :is(.scooter, .scooter-beam) { transform: scaleX(var(--flip, 1)); }
+.scooter-wrap > svg { will-change: transform; } /* ride.ts turns and leans them */
 .scooter-front {
   position: absolute;
   top: 0;
@@ -117,8 +116,7 @@
   height: 100%;
   width: auto;
   overflow: visible;
-  translate: calc(-50% + var(--fx, 0px)) 0;
-  transform: rotate(var(--lean, 0deg));
+  translate: -50% 0;
   transform-origin: 50% 89.2%; /* where the tyre meets the road */
   visibility: hidden;
 }
@@ -619,16 +617,16 @@ html:not(.js) .sign-slot:not(:first-child),
     background: linear-gradient(rgb(3 6 15 / 0.7), rgb(3 6 15 / 0.35) 60%, transparent);
     pointer-events: none;
   }
-  html.js .ride { --head: var(--header-h); transition: --head 0.35s var(--ease-out-quint); }
-  html.js .ride.is-tucked { --head: 0px; }
   html.js .ride-window {
     position: absolute;
-    inset: var(--head) 0 auto 0;
-    height: calc(var(--win-b) - var(--head));
+    inset: 0 0 auto;
+    height: var(--win-b);
+    --head: var(--header-h); /* the text fades out under the header, while it is there */
     overflow: clip;
-    mask-image: linear-gradient(transparent 0, #000 1.1rem, #000 92%, transparent 100%);
+    mask-image: linear-gradient(transparent var(--head), #000 calc(var(--head) + 1.1rem), #000 92%, transparent 100%);
   }
-  html.js .ride-track { position: relative; will-change: transform; }
+  html.js .ride.is-tucked .ride-window { --head: 0px; }
+  html.js .ride-track { position: relative; transform: translate3d(0, var(--header-h), 0); will-change: transform; } /* then ride.ts */
   html.js .chapter { min-height: 0; padding-top: 4svh; padding-bottom: 18svh; }
   html.js .chapter[data-kind="intro"] { padding-top: 2.5svh; }
   html.js .sign-slot { left: 0; transform: translate3d(calc((var(--k) + var(--sign-x)) * 100vw), 0, 0); will-change: transform; }
