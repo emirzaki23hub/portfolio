@@ -14,6 +14,10 @@
  * y = 221, 12-inch wheels with tyres (46 cm, r = 32). ride.ts spins the wheels
  * with WHEEL_R and the viewBox width (360), so keep them in step.
  *
+ * The parts with an id (sc-...) are shown again by the workshop (Workshop.astro),
+ * where the same scooter stands on the lift with its body off. ride.ts changes
+ * none of them while riding, so the copies cost nothing.
+ *
  * A second drawing, the front view, is shown at the middle of a U-turn when
  * the rider faces the camera (ride.ts swaps them by heading).
  */
@@ -91,22 +95,29 @@ const wheel = (front: boolean) => (
     {/* engine + swing arm in the shadow under the body */}
     <path d="M62 166 L154 170 L160 204 L96 200 Z" fill="#1c2030" />
     {/* REAR WHEEL */}
-    <g transform="translate(92 189)"><g class="wheel" data-wheel set:html={wheel(false)} /></g>
+    <g transform="translate(92 189)"><g class="wheel" data-wheel><g id="sc-wheel" set:html={wheel(false)} /></g></g>
 
     {/* muffler on the right side, in front of the wheel: big chrome heat shield, ribbed, angled up to the back */}
+    <g id="sc-exhaust">
     <path d="M176 207 C166 209 160 208 153 205" fill="none" stroke="#2a2f3c" stroke-width="6" />
     <path d="M152 207 C152 203 150 201 146 200.5 L54 183 C45 181.5 40 187 41 192 C42 197 46 199 52 199.5 L146 214 C150 214.5 152 211 152 207 Z" fill="url(#sc-chrome)" />
     <path d="M74 187.5 L72 202 M92 191 L90 205.5 M110 194.5 L108 208.5 M128 198 L126.5 211" fill="none" stroke="#8a93a3" stroke-width="1.6" />
     <path d="M60 186 L140 202" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".9" />
     <ellipse cx="43" cy="191" rx="5" ry="8" fill="url(#sc-chrome)" />
     <ellipse cx="42.5" cy="191" rx="2.6" ry="5" fill="#14161d" stroke="none" />
+    </g>
 
     {/* floorboard: black rubber on top, paint skirt, aluminium trim strip */}
+    <g id="sc-floor">
     <path d="M150 176 L248 176 L248 182 L150 182 Z" fill="#1c2030" />
     <path d="M150 181 L248 181 L248 197 C222 202 178 202 150 198 Z" fill="var(--paint)" />
     <path d="M154 196 C180 199.5 220 199.5 244 196" fill="none" stroke="#dfe4ec" stroke-width="2.4" />
+    </g>
+  </g>
 
-    {/* REAR BODY: the Vespa "hips", a teardrop cowl arched over the wheel */}
+  {/* REAR BODY: the Vespa "hips", a teardrop cowl arched over the wheel */}
+  <g id="sc-cowl">
+  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
     <path d="M192 110 C178 128 162 154 156 190 L146 197 C142 168 122 146 94 146 C74 146 60 152 50 162 C38 156 34 140 40 128 C46 116 60 110 80 110 Z" fill="var(--paint)" />
   </g>
   {/* cel shading: shadow along the wheel arch and the lower bulge, light on top */}
@@ -119,6 +130,7 @@ const wheel = (front: boolean) => (
   {/* tail light at the tip of the tail */}
   <path d="M40 126 C37 131 36 138 38 144 L47 141 L48 126 Z" fill="#ff4438" stroke={INK} stroke-width="2" stroke-linejoin="round" />
   <path d="M40.5 130 L41.5 137" stroke="#ffd0c8" stroke-width="1.6" stroke-linecap="round" />
+  </g>
 
   {/* black grab rack (as on the owner's Sprint) + a spare helmet for the parking pose */}
   <path d="M84 100 L56 100 C48 100 46 94 52 92" fill="none" stroke={INK} stroke-width="6" stroke-linecap="round" />
@@ -130,15 +142,19 @@ const wheel = (front: boolean) => (
   </g>
 
   {/* long black seat */}
+  <g id="sc-seat">
   <path d="M62 108 C60 98 70 90 88 90 L120 92 C140 94 150 96 160 96 L182 96 C193 97 197 104 191 110 L64 110 Z" fill="#17181d" stroke={INK} stroke-width="2.6" stroke-linejoin="round" />
   <path d="M74 95 C100 93 140 98 184 100" fill="none" stroke="#454a57" stroke-width="2" stroke-linecap="round" />
+  </g>
 
   {/* handlebar grip (the hand goes over it) */}
+  <g id="sc-grip">
   <path d="M236 56 L214 51" stroke={INK} stroke-width="9" stroke-linecap="round" />
   <path d="M236 56 L214 51" stroke="#22252f" stroke-width="5.5" stroke-linecap="round" />
   <path d="M238 52 L212 45" stroke="#dfe4ec" stroke-width="2.2" stroke-linecap="round" />
   <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke={INK} stroke-width="4.6" stroke-linecap="round" />
   <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke="#dfe4ec" stroke-width="2" stroke-linecap="round" />
+  </g>
 
   {/* ============== RIDER ============== */}
   <g class="rider" stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
@@ -265,6 +281,7 @@ const wheel = (front: boolean) => (
     </g>
   </g>
 
+  <g id="sc-shield">
   <g stroke={INK} stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
     {/* LEG SHIELD: deep at the floor, sweeping up to the bars, arched round the front wheel */}
     <path d="M238 198 C236 150 246 110 258 76 L284 72 C292 100 300 126 304 152 A39 39 0 0 0 249 190 L247 198 Z" fill="var(--paint)" />
@@ -286,11 +303,12 @@ const wheel = (front: boolean) => (
     <path d="M258 172 C264 160 276 152 292 151" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" />
     <circle cx="300" cy="153.5" r="1.8" fill="#fff" stroke="none" />
   </g>
+  </g>
 
   {/* FRONT WHEEL */}
   <g transform="translate(287 189)"><g class="wheel" data-wheel set:html={wheel(true)} /></g>
 
-  <g stroke={INK} stroke-linejoin="round" stroke-linecap="round">
+  <g id="sc-bars" stroke={INK} stroke-linejoin="round" stroke-linecap="round">
     {/* steering column */}
     <path d="M256 78 L261 60" stroke-width="9" />
     <path d="M256 78 L261 60" stroke="#2a2f3c" stroke-width="5" />

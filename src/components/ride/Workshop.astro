@@ -1,0 +1,120 @@
+---
+/**
+ * The workshop stop: the rider's own scooter on the lift, body off. Its back end
+ * is the back end (the engine, part by part) and its front end is the front end.
+ * As the rider arrives the seat and cowl lift off and the tags pop in (ride.css).
+ *
+ * The scooter is drawn from the parts of Scooter.astro (#sc-...), which is on
+ * the same page. Building: 47 units = 1 m, 3.45 m to the parapet.
+ */
+interface Props {
+  back: string[];
+  front: string[];
+}
+const { back, front } = Astro.props;
+const INK = "#0b1020";
+const BACK = "#ffc65c";
+const FRONT = "#7cc4ff";
+
+// the scooter's own units (Scooter.astro) to the building's: stands on the lift at y = 172
+const S = 0.46;
+const at = ([x, y]: number[]) => [+(86.3 + S * x).toFixed(1), +(70.3 + S * y).toFixed(1)];
+
+/** The part each tag points at, top to bottom. */
+const ENGINE = [[100, 90], [52, 112], [98, 146], [147, 156], [92, 189]]; // computer, tank, fan, cylinder, hub
+const BODY = [[300, 60], [294, 118], [264, 140], [318, 172], [300, 189]]; // lights, trim, paint, mudguard, wheel
+const rowY = (i: number) => 88 + i * 19;
+const tags = [
+  ...back.slice(0, 5).map((name, i) => ({ name, i, color: BACK, x: 14, from: 92, to: at(ENGINE[i]) })),
+  ...front.slice(0, 5).map((name, i) => ({ name, i: i + 5, color: FRONT, x: 248, from: 248, to: at(BODY[i]) })),
+];
+---
+
+<svg viewBox="0 25 340 165" class="stop-art" aria-hidden="true">
+  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
+    {/* a stack of tyres outside */}
+    <ellipse cx="-26" cy="180" rx="22" ry="9" fill="#15171c" />
+    <ellipse cx="-26" cy="168" rx="22" ry="9" fill="#15171c" />
+    <ellipse cx="-26" cy="156" rx="22" ry="9" fill="#15171c" />
+    <ellipse cx="-26" cy="156" rx="10" ry="3.6" fill="#3b4150" />
+    {/* the building: an open bay under a fascia board with the neon on it */}
+    <rect x="0" y="32" width="340" height="158" fill="#2a3350" />
+    <rect x="-5" y="27" width="350" height="8" fill="#4a5680" />
+    <rect x="10" y="38" width="320" height="29" rx="4" fill="#141a2e" />
+    <rect x="8" y="70" width="324" height="120" fill="#3a2a1d" />
+    <path d="M8 182 L332 182 L332 190 L8 190 Z" fill="#241a12" />
+  </g>
+  {/* pegboard behind the lift */}
+  <rect x="98" y="75" width="144" height="88" rx="2" fill="#4f3826" />
+  <circle class="lamp-glow" cx="170" cy="104" r="80" fill="url(#glow-warm)" />
+
+  {/* the lift */}
+  <g stroke={INK} stroke-width="2" stroke-linejoin="round">
+    <path d="M122 178 L218 189 M218 178 L122 189" stroke="#9aa1b0" stroke-width="3.4" />
+    <rect x="98" y="172" width="144" height="6" rx="1.5" fill="#d6382d" />
+    <rect x="110" y="187" width="120" height="4" rx="1" fill="#59627a" />
+  </g>
+
+  <g transform={`translate(86.3 70.3) scale(${S})`} stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#sc-grip" />
+    {/* ---------- the engine, under the cowl ---------- */}
+    <g class="ws-engine">
+      <path d="M84 138 L196 130 L178 188 L104 190 C90 176 84 160 84 138 Z" fill="#59627a" />
+      <path d="M88 126 C112 150 136 112 150 132" fill="none" stroke="#ff7a3d" stroke-width="7" />
+      {/* tank: the database drum */}
+      <path d="M48 92 L48 130 C48 139 88 139 88 130 L88 92 Z" fill="#ffb02e" />
+      <path d="M48 105 C48 114 88 114 88 105 M48 118 C48 127 88 127 88 118" fill="none" />
+      <ellipse cx="68" cy="92" rx="20" ry="7" fill="#ffd07a" />
+      {/* engine computer */}
+      <path d="M134 88 C164 78 196 92 199 116" fill="none" stroke="#ff4d2e" stroke-width="3" />
+      <rect x="94" y="78" width="42" height="24" rx="3" fill="#1c9b6a" />
+      <rect x="107" y="84" width="14" height="12" fill="#15171c" stroke-width="1.6" />
+      <circle class="ws-led" cx="129" cy="90" r="2.8" fill="#d6ffe9" stroke="none" />
+      {/* cooling fan */}
+      <circle cx="118" cy="132" r="24" fill="#c3cad6" />
+      <g transform="translate(118 132)">
+        <g class="ws-fan">
+          <circle r="18" fill="#2a2f3c" />
+          {[0, 60, 120, 180, 240, 300].map((a) => <path d="M0 -4 C6 -7 8 -12 4 -16" transform={`rotate(${a})`} fill="none" stroke="#dfe4ec" stroke-width="4.5" />)}
+          <circle r="5" fill="#f4f6fa" stroke-width="1.6" />
+        </g>
+      </g>
+      {/* finned cylinder, its head and the spark plug */}
+      <path d="M144 124 L190 120 L193 160 L147 165 Z" fill="#aab3c3" />
+      <path d="M152 121 L155 167 M160 120 L163 166 M168 119.5 L171 165.5 M176 119 L179 164.5 M184 118 L187 163.5" stroke-width="2.6" />
+      <path d="M190 124 L204 122 L206 156 L193 158 Z" fill="#7b869e" />
+      <path d="M199 122 L199 114" stroke="#f4f6fa" stroke-width="5" />
+      <path class="ws-spark" d="M210 106 L213 112 L220 113 L215 118 L217 125 L210 121 L204 124 L206 117 L201 112 L208 112 Z" fill="#ffe27a" stroke-width="1.6" />
+    </g>
+    <use href="#sc-wheel" x="92" y="189" />
+    <use href="#sc-exhaust" />
+    <use href="#sc-floor" />
+    {/* where the body goes back on */}
+    <path class="ws-guide" d="M44 78 L44 126 M190 52 L190 112" fill="none" stroke="#f1e6cf" stroke-width="2" stroke-dasharray="4 5" />
+    <g class="ws-cowl">
+      <use href="#sc-cowl" />
+      <use href="#sc-seat" />
+    </g>
+    <use href="#sc-shield" />
+    <use href="#sc-wheel" x="287" y="189" />
+    <use href="#sc-bars" />
+  </g>
+
+  {/* tags, tied to their parts */}
+  <g class="ws-head svg-mono" font-size="10.5">
+    <text x="14" y="83" fill={BACK}>BACK END</text>
+    <text x="326" y="83" text-anchor="end" fill={FRONT}>FRONT END</text>
+  </g>
+  {
+    tags.map((t) => (
+      <g class="ws-tag" style={`--i:${t.i}`}>
+        <path d={`M${t.from} ${rowY(t.i % 5) + 8} L${t.to[0]} ${t.to[1]}`} stroke={INK} stroke-width="3.6" stroke-linecap="round" />
+        <path d={`M${t.from} ${rowY(t.i % 5) + 8} L${t.to[0]} ${t.to[1]}`} stroke={t.color} stroke-width="1.7" stroke-linecap="round" />
+        <circle cx={t.to[0]} cy={t.to[1]} r="2.8" fill={t.color} stroke={INK} stroke-width="1.2" />
+        <rect x={t.x} y={rowY(t.i % 5)} width="78" height="16" rx="1.5" fill="#fff6dc" stroke={INK} stroke-width="1.6" />
+        <rect x={t.x === 14 ? 14 : 322} y={rowY(t.i % 5)} width="4" height="16" fill={t.color} stroke={INK} stroke-width="1.2" />
+        <text x={t.x === 14 ? 55 : 285} y={rowY(t.i % 5) + 12.2} text-anchor="middle" class="ws-name" fill={INK}>{t.name}</text>
+      </g>
+    ))
+  }
+</svg>
