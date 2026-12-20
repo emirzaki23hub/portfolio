@@ -28,7 +28,7 @@ interface Props {
 const { bubble } = Astro.props;
 const INK = "#0b1020";
 // the owner's riding kit: washed grey-blue utility jacket, black helmet,
-// blue jeans, black runners with a big N on the side
+// raw selvedge jeans with a rolled cuff, black runners with a big N on the side
 const JACKET = "#7d8a9b";
 const JACKET_SHADE = "#5b6778";
 const JACKET_LIGHT = "#a7b1bf";
@@ -38,9 +38,12 @@ const BRASS = "#c39b52";
 const CUFF = "#363b45";
 const HELMET = "#15161b";
 const HELMET_GLOSS = "#4f5872";
-const JEANS = "#45659a";
-const JEANS_SHADE = "#304a7a";
-const JEANS_LIGHT = "#6d8cbd";
+const JEANS = "#2c3d6b";
+const JEANS_SHADE = "#1d2a4e";
+const JEANS_LIGHT = "#5f78ae";
+const DENIM_BACK = "#bcc8d6"; // the pale inside of the cloth, on the cuff
+const STITCH = "#d09a4a";
+const SELVEDGE = "#e5484d"; // the red thread in the white edge
 const SHOE = "#1b1d24";
 const SHOE_MESH = "#333844";
 const SOLE = "#f1f0ea";
@@ -163,19 +166,26 @@ const wheel = (front: boolean) => (
     <path d="M91 84 L122 81" stroke="#2ee6a6" stroke-width="4" />
     <text x="106" y="72" font-size="9" font-family="var(--font-mono)" font-weight="700" fill="#ffc65c" stroke="none" text-anchor="middle">&lt;/&gt;</text>
 
-    {/* near leg: blue jeans, faded on top */}
+    {/* near leg: raw indigo denim, a light edge on top, tobacco stitching down the seam */}
     <path d="M118 86 C150 83 190 86 208 91 C217 94 216 109 205 111 C180 111 148 109 122 107 Z" fill={JEANS} />
     <path d="M196 103 C203 95 217 99 217 108 L228 166 L210 169 L198 113 Z" fill={JEANS} />
     <path d="M142 89 C166 87.5 190 89.5 205 94.5" fill="none" stroke={JEANS_LIGHT} stroke-width="3.2" stroke-opacity=".8" />
     <path d="M150 105 C170 106 190 108 204 108" fill="none" stroke={JEANS_SHADE} stroke-width="2" />
-    <path d="M214 114 L222.5 156" fill="none" stroke={JEANS_LIGHT} stroke-width="2.4" stroke-opacity=".7" />
+    <path d="M214 114 L219 138" fill="none" stroke={JEANS_LIGHT} stroke-width="2.4" stroke-opacity=".7" />
+    <path d="M128 98.5 C152 98 178 99.5 200 101.5 M206 112 L211.6 138" fill="none" stroke={STITCH} stroke-width="1.2" stroke-dasharray="3.4 2.4" stroke-linecap="butt" />
     {/* black runner with an N on the side, chunky white midsole */}
     <path d="M205 165 C205 157 227 156 234 163 C240 165.5 242 169 241 172 L205 172 Z" fill={SHOE} />
     <path d="M224 158.8 C229 159.5 232.5 161.3 234 163 C238.5 164.8 240.8 168 240.8 170.6 L226 170.6 Z" fill={SHOE_MESH} stroke="none" />
     <path d="M213.4 169.2 L215.6 161.4 L220.6 169.2 L222.8 161.4" fill="none" stroke="#f1f0ea" stroke-width="2.3" stroke-linejoin="miter" stroke-linecap="butt" />
     <path d="M227.5 161.8 L230.5 160.4 M230.5 164 L233.5 162.5" stroke="#8a90a0" stroke-width="1.3" />
     <path d="M206 160.5 L209.5 157.8" stroke="#4a5060" stroke-width="2.4" />
-    <path d="M210 158.6 L226.5 156.4" stroke={JEANS_SHADE} stroke-width="2.2" />
+    {/* the rolled cuff: pale inside out, with the selvedge (white edges, red thread) down the middle */}
+    <path d="M201.6 141.6 L224.4 137.8 L229 157 L206.4 160.6 Z" fill={DENIM_BACK} />
+    <path d="M209.9 141.3 L217.9 140 L222.4 157.2 L214.6 158.5 Z" fill="#fff" stroke="none" />
+    <path d="M212.1 141 L215.7 140.4 L220.2 157.6 L216.8 158.1 Z" fill={JEANS_SHADE} stroke="none" />
+    <path d="M211 141.4 L215.7 158 M216.8 140.4 L221.3 157" fill="none" stroke={SELVEDGE} stroke-width="1" stroke-linecap="butt" />
+    <path d="M203.4 141.3 L222.6 138.1" stroke={JEANS} stroke-width="3.6" />
+    <path d="M203.2 144.2 L224.2 140.7" stroke={SELVEDGE} stroke-width="1.1" stroke-linecap="butt" />
     <path d="M204 171.5 L241.5 171.5 C243 173.5 242 177 238.5 177.8 L205.5 177.8 C203.8 177.8 203.2 176 203.6 174.3 Z" fill={SOLE} stroke-width="2" />
     <path d="M207 174.8 L239 174.8" stroke="#c9ccd3" stroke-width="1.2" />
 
