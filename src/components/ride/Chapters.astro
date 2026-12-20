@@ -39,9 +39,10 @@ const at = (i: number) => `--i:${i}`;
               href={l.href}
               class:list={["btn", l.primary ? "btn-primary" : "btn-ghost"]}
               {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              {...(l.download ? { download: l.download, "data-astro-prefetch": "false" } : {})}
             >
               {l.label}
-              {!l.external && <span class="arrow" aria-hidden="true">→</span>}
+              {!l.external && <span class="arrow" aria-hidden="true">{l.download ? "↓" : "→"}</span>}
               {l.external && <span class="sr-only">(opens in a new tab)</span>}
             </a>
           ))}

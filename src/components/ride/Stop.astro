@@ -12,6 +12,7 @@
  * shows whole.
  */
 import Img from "@/components/Img.astro";
+import Workshop from "./Workshop.astro";
 import type { Chapter } from "@/lib/ride";
 
 interface Props {
@@ -322,27 +323,7 @@ const km = String(k).padStart(2, "0");
   c.kind === "garage" && (
     <div class="stop stop-garage">
       <div class="neon" aria-hidden="true">BENGKEL</div>
-      <svg viewBox="0 25 340 165" class="stop-art" aria-hidden="true">
-        <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
-          {/* 47 units = 1 m: 3.45 m to the parapet, the neon on a fascia board, shutters 2.55 m */}
-          <rect x="0" y="32" width="340" height="158" fill="#2a3350" />
-          <rect x="-5" y="27" width="350" height="8" fill="#4a5680" />
-          <rect x="10" y="38" width="320" height="29" rx="4" fill="#141a2e" />
-          <rect x="20" y="70" width="140" height="120" fill="#5d6782" />
-          <path d={Array.from({ length: 9 }, (_, i) => `M20 ${82 + i * 12} L160 ${82 + i * 12}`).join(" ")} stroke="#48506a" stroke-width="2" />
-          <rect x="180" y="70" width="140" height="120" fill="#3b2a1a" />
-          <rect x="180" y="70" width="140" height="18" fill="#7b869e" />
-          <rect x="196" y="98" width="108" height="46" fill="#6b4a2a" />
-          <path d="M210 108 L222 132 M236 106 L236 136 M254 108 L264 132 M280 106 L290 136" stroke="#dfe4ec" stroke-width="4" />
-          <ellipse cx="44" cy="180" rx="26" ry="10" fill="#15171c" />
-          <ellipse cx="44" cy="166" rx="26" ry="10" fill="#15171c" />
-          <ellipse cx="44" cy="152" rx="26" ry="10" fill="#15171c" />
-          <ellipse cx="44" cy="152" rx="12" ry="4" fill="#3b4150" />
-          <rect x="296" y="146" width="30" height="44" rx="4" fill="#d6382d" />
-          <path d="M296 160 L326 160 M296 176 L326 176" />
-        </g>
-        <circle class="lamp-glow" cx="250" cy="100" r="73" fill="url(#glow-warm)" />
-      </svg>
+      {sign.type === "garage" && <Workshop back={sign.back} front={sign.front} />}
     </div>
   )
 }
