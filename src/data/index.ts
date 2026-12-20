@@ -45,15 +45,15 @@ export interface Education {
 export const portfolioData = {
   personalInfo: {
     name: "Muhammad Emirzaki",
-    title: "Front-End Developer",
-    subtitle: "Front-end developer with experience across React.js, React Native, and Next.js, building responsive interfaces and collaborating closely with UI/UX and backend teams to ship optimal digital solutions.",
+    title: "Full-Stack Developer",
+    subtitle: "Full-stack developer with a strong front-end foundation: web applications with React, Next.js and TypeScript, and back-end services with Node.js, Python, Go and PHP.",
     location: "Jakarta, Indonesia",
     email: "emirzakimuhammad@gmail.com",
     whatsapp: "https://wa.me/6287889445946",
     github: "https://github.com/emirzaki23hub",
     linkedin: "https://linkedin.com/in/muhammad-emirzaki-a9229721b",
-    bio: "Front-end developer with experience across React.js, React Native, and Next.js, building responsive interfaces and collaborating closely with UI/UX and backend teams to ship optimal digital solutions. Currently at PT Multi Bit Group Asia.",
-    detailedBio: "Front-end developer with experience across React.js, React Native, and Next.js, building responsive interfaces and collaborating closely with UI/UX and backend teams to ship optimal digital solutions. Currently at PT Multi Bit Group Asia. Passionate about creating clean, performant, and accessible web applications with modern technologies.",
+    bio: "Full-stack developer with a strong front-end foundation: web applications with React, Next.js and TypeScript, and back-end services with Node.js, Python, Go and PHP. Currently at PT Multi Bit Group Asia.",
+    detailedBio: "Full-stack developer with a strong front-end foundation: web applications with React, Next.js and TypeScript, and back-end services with Node.js, Python, Go and PHP. Currently at PT Multi Bit Group Asia. Passionate about creating clean, performant, and accessible web applications with modern technologies.",
   },
   projects: [
     {
@@ -112,6 +112,9 @@ export const portfolioData = {
     { name: "MySQL", category: "Backend", level: 3 },
     { name: "SQLite", category: "Backend", level: 3 },
     { name: "Python", category: "Backend", level: 3 },
+    { name: "Go", category: "Backend", level: 3 },
+    { name: "PHP (Laravel)", category: "Backend", level: 2 },
+    { name: "SSO", category: "Backend" },
     { name: "Nginx", category: "Infra", level: 2 },
     { name: "Cloudflare", category: "Infra", level: 2 },
     { name: "Git & GitHub", category: "Design & Tools", level: 5 },
@@ -121,15 +124,15 @@ export const portfolioData = {
   ] as Skill[],
   experiences: [
     {
-      role: "Front-End Developer",
+      role: "Full-Stack Developer",
       company: "PT Multi Bit Group Asia",
       location: "Jakarta, Indonesia",
       period: "May 2023 – Present",
       description: [
-        "Developing and revamping company and user websites, microsites, and landing pages.",
+        "Developing public websites, landing pages and internal portals, including one for Power BI dashboards.",
+        "Building Go and PostgreSQL APIs with roles and audit trails, plus features in Laravel, Node.js and Python.",
         "Optimizing performance, accessibility, and SEO across web properties.",
         "Implementing animations and interactive elements to increase user engagement.",
-        "Collaborating closely with UI/UX and backend teams to ship optimal digital solutions.",
       ],
     },
     {

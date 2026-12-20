@@ -3,9 +3,9 @@ import type { PortfolioData } from "./strapi";
 export const SITE = {
   url: "https://www.emirzaki.my.id",
   name: "Emirzaki",
-  defaultTitle: "Emirzaki | Front-End Developer, Jakarta",
+  defaultTitle: "Emirzaki | Full-Stack Developer, Jakarta",
   defaultDescription:
-    "Muhammad Emirzaki, front-end developer in Jakarta. Fast, accessible interfaces with React, Next.js and TypeScript.",
+    "Muhammad Emirzaki, full-stack developer in Jakarta. Fast, accessible interfaces with React and Next.js, and services in Node.js, Python, Go and PHP.",
   googleVerification: "WWXC6DYwfcRg9MReKOdWE4ko9lJ1w4zCnoEv7uM13HY",
   whatsappMessage:
     "Halo Emir, saya melihat portofolio Anda dan tertarik untuk berdiskusi mengenai proyek / peluang kerja sama.",

@@ -114,6 +114,13 @@
 .cap-panel ul { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .cap-panel .chip { gap: 0.4rem; padding: 0.2rem 0.5rem; background: #fff; box-shadow: 1.5px 1.5px 0 var(--ink); line-height: 1.35; }
 @media (min-width: 40rem) { .cap-panel > div { grid-template-columns: 7.2rem 1fr; } }
+/* beside the title on a small laptop: packed closer, so all of it fits the reading window */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .cap-panel > div { grid-template-columns: 5rem 1fr; padding-inline: 0.6rem; }
+  .cap-panel dt { padding-top: 0.15em; letter-spacing: 0.02em; line-height: 1.15; }
+  .cap-panel ul { gap: 0.3rem; }
+  .cap-panel .chip { gap: 0.3rem; padding-inline: 0.35rem; letter-spacing: -0.02em; }
+}
 
 /* ---------- pop in, one piece after another (--i) ---------- */
 @keyframes cap-pop {

@@ -12,7 +12,8 @@ export type Sign =
   | { type: "none" }
   | { type: "green"; title: string; sub: string }
   | { type: "billboard"; title: string; image?: ImageMetadata | string; href: string }
-  | { type: "garage" }
+  /** names of the tools shown on the engine and on the body (Workshop.astro) */
+  | { type: "garage"; back: string[]; front: string[] }
   | { type: "parking" };
 
 export interface Chapter {
@@ -26,7 +27,7 @@ export interface Chapter {
   body?: string;
   list?: { title: string; items: string[] };
   chips?: string[];
-  links?: { label: string; href: string; external?: boolean; primary?: boolean }[];
+  links?: { label: string; href: string; external?: boolean; primary?: boolean; download?: string }[];
   sign: Sign;
 }
 
@@ -59,13 +60,16 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     return out.some((c) => c.id === id) ? `${id}-${out.length}` : id;
   };
 
+  /** Those of the names that are among the tools ("PHP" also when listed as "PHP (Laravel)"). */
+  const known = (names: string[]) => names.filter((name) => data.skills.some((s) => s.name === name || s.name.startsWith(`${name} `)));
+
   out.push({
     id: "start",
     kind: "intro",
     tl: ["Hi", "Start"],
     kicker: kicker(`${p.location}`),
     heading: p.name,
-    sub: `${p.title}. Interfaces tuned for speed.`,
+    sub: `${p.title}. Fast up front, solid under the hood.`,
     body: "Hop on: a night ride across Jakarta, where every stop is a chapter of my work.",
     sign: { type: "none" },
   });
@@ -121,8 +125,12 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     tl: ["Pit stop", "Bengkel"],
     kicker: kicker("Bengkel · Toolkit"),
     heading: "The workshop",
-    sub: "Tools I keep tuned and within reach.",
-    sign: { type: "garage" },
+    sub: "Front end up front, back end under the hood.",
+    sign: {
+      type: "garage",
+      back: known(["Python", "PostgreSQL", "Node.js", "Go", "PHP"]),
+      front: known(["React.js", "Next.js", "Tailwind CSS", "TypeScript", "React Native"]),
+    },
   });
 
   out.push({
@@ -131,9 +139,10 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     tl: ["Now", "Contact"],
     kicker: kicker("Parkir · Contact"),
     heading: "Let's talk.",
-    sub: "Open to front-end roles, freelance builds and animation-heavy web work.",
+    sub: "Open to full-stack and front-end roles, freelance builds and animation-heavy web work.",
     links: [
       { label: "WhatsApp ↗", href: whatsappHref(data), external: true, primary: true },
+      { label: "Download CV", href: "/cv.pdf", download: "CV Muhammad Emirzaki.pdf" },
       { label: "LinkedIn ↗", href: p.linkedin, external: true },
       { label: "GitHub ↗", href: p.github, external: true },
     ],
