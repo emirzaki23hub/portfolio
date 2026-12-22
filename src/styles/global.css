@@ -1,42 +1,57 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Fonts: self-hosted, latin subset, variable. Archivo carries both the
-   width (wdth 62–125) and weight axes, so display and body share one file.
+   Fonts: self-hosted, latin subset. Fraunces (a soft, warm serif) for the
+   headings, Instrument Sans for the text and the road signs, DM Mono for
+   labels and readouts. All SIL OFL (public/fonts/OFL-*.txt).
 ------------------------------------------------------------------- */
 @font-face {
-  font-family: "Archivo";
-  src: url("/fonts/archivo-var.woff2") format("woff2-variations");
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-var.woff2") format("woff2-variations");
   font-weight: 100 900;
-  font-stretch: 62% 125%;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/jetbrains-mono-var.woff2") format("woff2-variations");
-  font-weight: 100 800;
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-var-italic.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/fonts/instrument-sans-var.woff2") format("woff2-variations");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Mono";
+  src: url("/fonts/dm-mono-500.woff2") format("woff2");
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 
 /* ------------------------------------------------------------------
-   Tokens. All text/surface pairs are WCAG AA: fg 15.9:1, dim 7.8:1,
-   speed 5.8:1, data 11.9:1 on --color-ink. The comic paper and ink are
-   in comic.css.
+   Tokens: Jakarta at dusk. All text/surface pairs are WCAG AA: fg 15.7:1,
+   dim 9.7:1, speed 6.7:1, data 11.2:1, lamp 10.2:1 on --color-ink. The
+   caption paper and ink are in comic.css (ink on paper 15.3:1).
 ------------------------------------------------------------------- */
 @theme {
-  --color-ink: #070b16;
-  --color-fg: #e6eaf2;
-  --color-dim: #9aa6bd;
-  --color-line: #243049;
-  --color-speed: #ff4d2e;
-  --color-data: #2ee6a6;
+  --color-ink: #1c1326;
+  --color-fg: #fbeee0;
+  --color-dim: #d2b9b0;
+  --color-line: #4a3550;
+  --color-speed: #ff7452;
+  --color-data: #86dcc4;
   --color-warn: #ffc233;
-  --color-lamp: #ffc65c;
+  --color-lamp: #ffb45e;
 
-  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-label: 0.6875rem;
   --text-label--line-height: 1.2;
@@ -106,15 +121,12 @@ html.lenis { scroll-behavior: auto !important; }
     color: var(--color-dim);
   }
 
-  /* Wide display type: the identity of the site */
+  /* Display type: the soft serif, the identity of the site */
   .display {
-    font-stretch: 125%;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
-  }
-  @media (max-width: 40rem) {
-    .display { font-stretch: 112%; }
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 0.95;
   }
 
   .btn {
@@ -123,12 +135,12 @@ html.lenis { scroll-behavior: auto !important; }
     gap: 0.75rem;
     min-height: 3rem;
     padding: 0 1.4rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     border: 1px solid var(--color-line);
+    border-radius: 999px;
     transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--ease-out-quint);
   }
   .btn:active { transform: translateY(1px); }

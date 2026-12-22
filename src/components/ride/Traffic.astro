@@ -10,7 +10,7 @@
  * all the same height. Sizes: bajaj RE 2.64 × 1.70 m, Carry-type angkot about
  * 4.2 × 2.05 m, 110cc matic 1.88 m with a seated rider about 1.65 m.
  */
-const INK = "#0b1020";
+const INK = "#3a2140"; // a deep plum line, not black
 const SKIN = "#c98d64";
 const tire = (cx: number, r: number) =>
   `<circle cx="${cx}" cy="${96 - r}" r="${r}" fill="#16181f"/>` +
@@ -22,7 +22,7 @@ const tire = (cx: number, r: number) =>
   <div class="car car-bajaj" data-car data-x0="0.15" data-v="0.09">
     <svg viewBox="0 0 122 100">
       <ellipse cx="61" cy="96" rx="54" ry="3" fill="#000" opacity=".35" />
-      <g stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
         <g set:html={tire(26, 9.5) + tire(103, 9.5)} />
         {/* cabin: open sides, people inside */}
         <path d="M12 36 L98 36 L98 58 L12 58 Z" fill="#141a2b" />
@@ -60,7 +60,7 @@ const tire = (cx: number, r: number) =>
   <div class="car car-angkot" data-car data-x0="1.5" data-v="0.12">
     <svg viewBox="0 0 184 100">
       <ellipse cx="92" cy="96" rx="86" ry="3.4" fill="#000" opacity=".35" />
-      <g stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
         {/* body */}
         <path d="M8 84 L8 22 C8 17 11 14 16 14 L146 14 C152 14 156 17 159 22 L172 46 C175 51 176 55 176 61 L176 84 Z" fill="#8fd0ee" />
         <path d="M8 70 L176 70 L176 84 L8 84 Z" fill="#5fa9cf" stroke="none" />
@@ -89,7 +89,7 @@ const tire = (cx: number, r: number) =>
         <path d="M148 22 L156 22 L168 46 L148 46 Z" fill="#a9dcec" fill-opacity=".6" />
         <path d="M152 30 L156 30 L162 42" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" />
         {/* wheel arches, wheels */}
-        <path d="M29 85 A15 15 0 0 1 59 85 Z M135 85 A15 15 0 0 1 165 85 Z" fill="#0b1020" />
+        <path d="M29 85 A15 15 0 0 1 59 85 Z M135 85 A15 15 0 0 1 165 85 Z" fill="#3a2140" />
         <g set:html={tire(44, 11.5) + tire(150, 11.5)} />
         {/* lamps, bumpers, mirror, roof sign */}
         <path d="M172 52 L177 54 L177 62 L173 62 Z" fill="#fff2c0" />
@@ -106,7 +106,7 @@ const tire = (cx: number, r: number) =>
   <div class="car car-ojol" data-car data-x0="2.9" data-v="0.16">
     <svg viewBox="0 0 96 100">
       <ellipse cx="50" cy="96" rx="40" ry="2.6" fill="#000" opacity=".35" />
-      <g stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
         <g set:html={tire(27, 10) + tire(77, 10)} />
         {/* delivery box on the rack */}
         <path d="M8 64 L30 64" stroke="#3a3f4c" stroke-width="3" />
@@ -132,7 +132,7 @@ const tire = (cx: number, r: number) =>
         <path d="M49 47 L58 53 L67 58" fill="none" stroke="#1f9d55" stroke-width="5.4" />
         <circle cx="67" cy="58" r="2" fill={SKIN} stroke-width="1.2" />
         <circle cx="48" cy="36" r="6.6" fill="#1f9d55" />
-        <path d="M50 33 L55.6 34 L55 39.6 L50 39 Z" fill="#0b1020" />
+        <path d="M50 33 L55.6 34 L55 39.6 L50 39 Z" fill="#3a2140" />
         <path d="M43 32 C45 29 49 29 51 30" fill="none" stroke="#7fd9a3" stroke-width="1.6" />
       </g>
     </svg>

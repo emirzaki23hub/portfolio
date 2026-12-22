@@ -4,21 +4,23 @@ import { resolveImage } from "./images";
 import { pad, whatsappHref } from "./site";
 
 /**
- * The home page is one ride through Jakarta. Each chapter is one stop, in
- * chronological order: start, school, jobs, projects, workshop, parking.
+ * The home page is one ride through Jakarta at dusk. Each chapter is one stop:
+ * start, school and jobs in order (the experience), then all the projects at
+ * one stop of their own, the workshop and the parking.
  */
 
 export type Sign =
   | { type: "none" }
   | { type: "green"; title: string; sub: string }
-  | { type: "billboard"; title: string; image?: ImageMetadata | string; href: string }
+  /** an open-air cinema screen (layar tancap) showing the projects */
+  | { type: "screen"; shots: { title: string; image?: ImageMetadata | string; href: string }[] }
   /** names of the tools shown on the engine and on the body (Workshop.astro) */
   | { type: "garage"; back: string[]; front: string[] }
   | { type: "parking" };
 
 export interface Chapter {
   id: string;
-  kind: "intro" | "edu" | "job" | "project" | "garage" | "park";
+  kind: "intro" | "edu" | "job" | "projects" | "garage" | "park";
   /** Timeline label (two lines) */
   tl: [string, string];
   kicker: string;
@@ -28,6 +30,8 @@ export interface Chapter {
   list?: { title: string; items: string[] };
   chips?: string[];
   links?: { label: string; href: string; external?: boolean; primary?: boolean; download?: string }[];
+  /** the projects stop: one card each */
+  cards?: { id: string; no: string; title: string; category: string; image?: ImageMetadata | string; tech: string[]; href: string }[];
   sign: Sign;
 }
 
@@ -70,7 +74,7 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     kicker: kicker(`${p.location}`),
     heading: p.name,
     sub: `${p.title}. Fast up front, solid under the hood.`,
-    body: "Hop on: a night ride across Jakarta, where every stop is a chapter of my work.",
+    body: "Hop on: an evening ride across Jakarta, where every stop is a chapter of my work.",
     sign: { type: "none" },
   });
 
@@ -102,22 +106,27 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     });
   }
 
-  data.projects.forEach((pr, i) => {
-    const links: Chapter["links"] = [{ label: "Read case study", href: `/work/${pr.id}/`, primary: true }];
-    if (pr.liveUrl) links.push({ label: `${host(pr.liveUrl)} ↗`, href: pr.liveUrl, external: true });
-    if (pr.githubUrl) links.push({ label: "Source ↗", href: pr.githubUrl, external: true });
+  if (data.projects.length) {
     out.push({
-      id: `work-${pr.id}`,
-      kind: "project",
-      tl: [`P/${pad(i + 1)}`, pr.title],
-      kicker: kicker(`Project ${pad(i + 1)} · ${pr.category}`),
-      heading: pr.title,
-      sub: pr.description,
-      chips: pr.tech,
-      links,
-      sign: { type: "billboard", title: pr.title, image: resolveImage(pr.image), href: `/work/${pr.id}/` },
+      id: "projects",
+      kind: "projects",
+      tl: ["Work", "Projects"],
+      kicker: kicker("Layar tancap · Projects"),
+      heading: "Selected work",
+      sub: "Things I have built with teams and clients, each with its own case study.",
+      links: [{ label: "All projects", href: "/work/", primary: true }],
+      cards: data.projects.map((pr, i) => ({
+        id: pr.id,
+        no: `P/${pad(i + 1)}`,
+        title: pr.title,
+        category: pr.category,
+        image: resolveImage(pr.image),
+        tech: pr.tech.slice(0, 3),
+        href: `/work/${pr.id}/`,
+      })),
+      sign: { type: "screen", shots: data.projects.map((pr) => ({ title: pr.title, image: resolveImage(pr.image), href: `/work/${pr.id}/` })) },
     });
-  });
+  }
 
   out.push({
     id: "bengkel",
@@ -152,11 +161,10 @@ export function buildChapters(data: PortfolioData): Chapter[] {
   return out;
 }
 
-/** Where a project stands on the ride: its kilometre, and a link to that stop. */
+/** Where the projects stand on the ride: the kilometre of their stop, and a link to it. */
 export function projectStops(data: PortfolioData): Map<string, { km: string; href: string }> {
-  return new Map(
-    buildChapters(data)
-      .filter((c) => c.kind === "project")
-      .map((c) => [c.id.replace(/^work-/, ""), { km: c.kicker.split(" · ")[0], href: `/#${c.id}` }]),
-  );
+  const stop = buildChapters(data).find((c) => c.kind === "projects");
+  if (!stop) return new Map();
+  const at = { km: stop.kicker.split(" · ")[0], href: `/#${stop.id}` };
+  return new Map(data.projects.map((pr) => [pr.id, at]));
 }

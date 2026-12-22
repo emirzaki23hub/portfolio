@@ -26,7 +26,7 @@ interface Props {
   bubble?: string;
 }
 const { bubble } = Astro.props;
-const INK = "#0b1020";
+const INK = "#3a2140"; // a deep plum line, not black
 // the owner's riding kit: washed grey-blue utility jacket, black helmet,
 // raw selvedge jeans with a rolled cuff, black runners with a big N on the side
 const JACKET = "#7d8a9b";
@@ -49,13 +49,13 @@ const SHOE_MESH = "#333844";
 const SOLE = "#f1f0ea";
 const spokes = [0, 60, 120, 180, 240, 300];
 const wheel = (front: boolean) => (
-  `<circle r="32" fill="#16181f" stroke="${INK}" stroke-width="2.6"/>
+  `<circle r="32" fill="#16181f" stroke="${INK}" stroke-width="1.69"/>
    <path d="M-23 -20 A30 30 0 0 1 6 -29.5" fill="none" stroke="#3a3f4c" stroke-width="2.6" stroke-linecap="round"/>
-   <circle r="22" fill="#dfe3ea" stroke="${INK}" stroke-width="1.8"/>
+   <circle r="22" fill="#dfe3ea" stroke="${INK}" stroke-width="1.17"/>
    <circle r="18.5" fill="#3b4150"/>
    ${spokes.map((a) => `<path d="M0 -5.5 C5.5 -9.5 8 -14.5 5 -18.4" transform="rotate(${a})" fill="none" stroke="#dfe3ea" stroke-width="4" stroke-linecap="round"/>`).join("")}
    ${front ? `<circle r="12.5" fill="none" stroke="#8b93a5" stroke-width="1.4" stroke-dasharray="2.4 2.4"/>` : ""}
-   <circle r="5.6" fill="#f4f6fa" stroke="${INK}" stroke-width="1.4"/>`
+   <circle r="5.6" fill="#f4f6fa" stroke="${INK}" stroke-width="0.91"/>`
 );
 ---
 
@@ -94,7 +94,7 @@ const wheel = (front: boolean) => (
     <circle class="puff" cx="36" cy="191" r="5" />
   </g>
 
-  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke={INK} stroke-width="1.56" stroke-linejoin="round" stroke-linecap="round">
     {/* engine + swing arm in the shadow under the body */}
     <path d="M62 166 L154 170 L160 204 L96 200 Z" fill="#1c2030" />
     {/* REAR WHEEL */}
@@ -120,7 +120,7 @@ const wheel = (front: boolean) => (
 
   {/* REAR BODY: the Vespa "hips", a teardrop cowl arched over the wheel */}
   <g id="sc-cowl">
-  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke={INK} stroke-width="1.56" stroke-linejoin="round" stroke-linecap="round">
     <path d="M192 110 C178 128 162 154 156 190 L146 197 C142 168 122 146 94 146 C74 146 60 152 50 162 C38 156 34 140 40 128 C46 116 60 110 80 110 Z" fill="var(--paint)" />
   </g>
   {/* cel shading: shadow along the wheel arch and the lower bulge, light on top */}
@@ -131,14 +131,14 @@ const wheel = (front: boolean) => (
   <path d="M66 151 C96 137 142 132 176 134" fill="none" stroke={INK} stroke-opacity=".35" stroke-width="1.6" />
   <path d="M68 147.5 C98 133.5 142 128.5 178 130.5" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.6" />
   {/* tail light at the tip of the tail */}
-  <path d="M40 126 C37 131 36 138 38 144 L47 141 L48 126 Z" fill="#ff4438" stroke={INK} stroke-width="2" stroke-linejoin="round" />
+  <path d="M40 126 C37 131 36 138 38 144 L47 141 L48 126 Z" fill="#ff4438" stroke={INK} stroke-width="1.3" stroke-linejoin="round" />
   <path d="M40.5 130 L41.5 137" stroke="#ffd0c8" stroke-width="1.6" stroke-linecap="round" />
   </g>
 
   {/* black grab rack (as on the owner's Sprint) + a spare helmet for the parking pose */}
-  <path d="M84 100 L56 100 C48 100 46 94 52 92" fill="none" stroke={INK} stroke-width="6" stroke-linecap="round" />
+  <path d="M84 100 L56 100 C48 100 46 94 52 92" fill="none" stroke={INK} stroke-width="3.9" stroke-linecap="round" />
   <path d="M84 100 L56 100 C48 100 46 94 52 92" fill="none" stroke="#2a2e3a" stroke-width="3" stroke-linecap="round" />
-  <g class="rack-helmet" stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+  <g class="rack-helmet" stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
     <path d="M52 98 C50 82 60 72 74 72 C86 72 94 80 94 92 L94 98 Z" fill={HELMET} />
     <path d="M58 87 C61 80 69 76.5 79 76.5" fill="none" stroke={HELMET_GLOSS} stroke-width="3.4" />
     <path d="M60 82 C62.5 78.5 66 77 70 76.6" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" />
@@ -146,21 +146,21 @@ const wheel = (front: boolean) => (
 
   {/* long black seat */}
   <g id="sc-seat">
-  <path d="M62 108 C60 98 70 90 88 90 L120 92 C140 94 150 96 160 96 L182 96 C193 97 197 104 191 110 L64 110 Z" fill="#17181d" stroke={INK} stroke-width="2.6" stroke-linejoin="round" />
+  <path d="M62 108 C60 98 70 90 88 90 L120 92 C140 94 150 96 160 96 L182 96 C193 97 197 104 191 110 L64 110 Z" fill="#17181d" stroke={INK} stroke-width="1.69" stroke-linejoin="round" />
   <path d="M74 95 C100 93 140 98 184 100" fill="none" stroke="#454a57" stroke-width="2" stroke-linecap="round" />
   </g>
 
   {/* handlebar grip (the hand goes over it) */}
   <g id="sc-grip">
-  <path d="M236 56 L214 51" stroke={INK} stroke-width="9" stroke-linecap="round" />
+  <path d="M236 56 L214 51" stroke={INK} stroke-width="5.85" stroke-linecap="round" />
   <path d="M236 56 L214 51" stroke="#22252f" stroke-width="5.5" stroke-linecap="round" />
   <path d="M238 52 L212 45" stroke="#dfe4ec" stroke-width="2.2" stroke-linecap="round" />
-  <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke={INK} stroke-width="4.6" stroke-linecap="round" />
+  <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke={INK} stroke-width="2.99" stroke-linecap="round" />
   <path d="M238 61 C228 63 220 63 211 60" fill="none" stroke="#dfe4ec" stroke-width="2" stroke-linecap="round" />
   </g>
 
   {/* ============== RIDER ============== */}
-  <g class="rider" stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <g class="rider" stroke={INK} stroke-width="1.56" stroke-linejoin="round" stroke-linecap="round">
     {/* backpack */}
     <path d="M98 52 C92 52 88 57 89 63 L93 98 C94 104 98 106 104 105 L118 103 C123 102 126 97 125 92 L119 57 C118 53 114 51 108 51 Z" fill="#262b3d" />
     <path d="M91 84 L122 81" stroke="#2ee6a6" stroke-width="4" />
@@ -250,16 +250,16 @@ const wheel = (front: boolean) => (
 
     {/* near arm, one variant per pose */}
     <g class="arm" data-arm="ride">
-      <path d="M162 52 L190 74 L219 55" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L190 74 L219 55" fill="none" stroke={INK} stroke-width="9.75" />
       <path d="M162 52 L190 74 L219 55" fill="none" stroke={JACKET} stroke-width="10.5" />
       <path d="M210.5 60.6 L216 57" fill="none" stroke={CUFF} stroke-width="10.5" stroke-linecap="butt" />
       <circle cx="221" cy="53" r="6.5" fill="#2a2e3a" />
     </g>
     <g class="arm" data-arm="wave">
-      <path d="M162 52 L187 38" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L187 38" fill="none" stroke={INK} stroke-width="9.75" />
       <path d="M162 52 L187 38" fill="none" stroke={JACKET} stroke-width="10.5" />
       <g class="forearm">
-        <path d="M187 38 L203 10" fill="none" stroke={INK} stroke-width="14" />
+        <path d="M187 38 L203 10" fill="none" stroke={INK} stroke-width="9.1" />
         <path d="M187 38 L203 10" fill="none" stroke={JACKET} stroke-width="9.5" />
         <path d="M197.4 19.8 L200.4 14.6" fill="none" stroke={CUFF} stroke-width="9.5" stroke-linecap="butt" />
         <path transform="translate(13 8)" d="M186 -4 C184 -12 188 -18 192 -16 L194 -8 L198 -16 C202 -15 202 -10 199 -4 C200 2 194 6 189 3 Z" fill="#e8b48c" stroke-width="2" />
@@ -267,24 +267,24 @@ const wheel = (front: boolean) => (
     </g>
     <g class="arm" data-arm="point">
       {/* out below the mirror and past it: "that one!" (half-finger glove) */}
-      <path d="M162 52 L206 44 L245 31" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L206 44 L245 31" fill="none" stroke={INK} stroke-width="9.75" />
       <path d="M162 52 L206 44 L245 31" fill="none" stroke={JACKET} stroke-width="10.5" />
       <path d="M234 34.7 L240.5 32.5" fill="none" stroke={CUFF} stroke-width="10.5" stroke-linecap="butt" />
-      <path d="M257 25 L273 18.5" fill="none" stroke={INK} stroke-width="8.5" />
+      <path d="M257 25 L273 18.5" fill="none" stroke={INK} stroke-width="5.53" />
       <path d="M257 25 L273 18.5" fill="none" stroke="#e8b48c" stroke-width="4.4" />
       <path d="M244 25 C249 19.5 258 20.5 260 26 C261.5 31 257 36 251 36.5 C246 36.5 242.5 34 242.5 30.5 Z" fill="#2a2e3a" stroke-width="2" />
       <path d="M251 24 L257 29 M250 29.5 L255 33" fill="none" stroke="#59627a" stroke-width="1.4" />
     </g>
     <g class="arm" data-arm="wrench">
-      <path d="M162 52 L186 36" fill="none" stroke={INK} stroke-width="15" />
+      <path d="M162 52 L186 36" fill="none" stroke={INK} stroke-width="9.75" />
       <path d="M162 52 L186 36" fill="none" stroke={JACKET} stroke-width="10.5" />
       <g class="forearm">
-        <path d="M186 36 L204 14" fill="none" stroke={INK} stroke-width="14" />
+        <path d="M186 36 L204 14" fill="none" stroke={INK} stroke-width="9.1" />
         <path d="M186 36 L204 14" fill="none" stroke={JACKET} stroke-width="9.5" />
         <path d="M195.8 24 L200 19" fill="none" stroke={CUFF} stroke-width="9.5" stroke-linecap="butt" />
-        <path d="M204 14 L222 -5" fill="none" stroke={INK} stroke-width="7.5" />
+        <path d="M204 14 L222 -5" fill="none" stroke={INK} stroke-width="4.88" />
         <path d="M204 14 L222 -5" fill="none" stroke="#dfe4ec" stroke-width="4" />
-        <path d="M233.9 -9.8 A7 7 0 1 1 225.8 -17.9" fill="none" stroke={INK} stroke-width="8.6" stroke-linecap="butt" />
+        <path d="M233.9 -9.8 A7 7 0 1 1 225.8 -17.9" fill="none" stroke={INK} stroke-width="5.59" stroke-linecap="butt" />
         <path d="M233.9 -9.8 A7 7 0 1 1 225.8 -17.9" fill="none" stroke="#dfe4ec" stroke-width="5" stroke-linecap="butt" />
         <circle cx="205" cy="14" r="6.5" fill="#2a2e3a" />
       </g>
@@ -292,7 +292,7 @@ const wheel = (front: boolean) => (
   </g>
 
   <g id="sc-shield">
-  <g stroke={INK} stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke={INK} stroke-width="1.69" stroke-linejoin="round" stroke-linecap="round">
     {/* LEG SHIELD: deep at the floor, sweeping up to the bars, arched round the front wheel */}
     <path d="M238 198 C236 150 246 110 258 76 L284 72 C292 100 300 126 304 152 A39 39 0 0 0 249 190 L247 198 Z" fill="var(--paint)" />
   </g>
@@ -360,7 +360,7 @@ const wheel = (front: boolean) => (
     </radialGradient>
   </defs>
   <ellipse cx="80" cy="223" rx="52" ry="6" fill="#000" opacity=".45" />
-  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke={INK} stroke-width="1.56" stroke-linejoin="round" stroke-linecap="round">
     {/* the hips of the body, peeking out behind the shield */}
     <ellipse cx="44" cy="156" rx="16" ry="34" fill="var(--paint)" />
     <ellipse cx="116" cy="156" rx="16" ry="34" fill="var(--paint)" />
@@ -410,7 +410,7 @@ const wheel = (front: boolean) => (
     <circle cx="130" cy="62" r="6.5" fill="#2a2e3a" />
   </g>
   {/* head: open-face helmet, face to the camera */}
-  <g stroke={INK} stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+  <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
     <circle cx="80" cy="6" r="23" fill={HELMET} />
     <path d="M63 -10 C69 -15.5 80 -17.5 91 -15" fill="none" stroke={HELMET_GLOSS} stroke-width="4" />
     <path d="M66 2 C66 -4 72 -6 80 -6 C88 -6 94 -4 94 2 L94 18 C94 28 88 33 80 33 C72 33 66 28 66 18 Z" fill="#e8b48c" />
