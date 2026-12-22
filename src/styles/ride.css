@@ -743,6 +743,9 @@ html:not(.js) .sign-slot:not(:first-child),
   }
   html.js .screen-frame { width: min(calc(7.5 * var(--mk)), calc((var(--budget) - 1svh) * 300 / 140)); }
   html.js .halte-frame { width: min(calc(6.5 * var(--mk)), calc((var(--budget) - 1svh) * 260 / 140)); }
+  /* the ride puts a focused link's stop in view itself; the page's scroll-padding
+     (for the header) would otherwise scroll back from a link near the top */
+  html.js .chapter :is(a, button) { scroll-margin-top: calc(-1 * (var(--header-h) + 1.5rem)); }
   /* the city map, bar and frame included, ends inside the reading window */
   html.js .citymap { width: min(100%, 36rem, calc((0.92 * var(--win-b) - 4svh - 3.6rem) * 352 / 282)); }
   /* a short desktop window: the dossier drops its blurb so the button stays in */
