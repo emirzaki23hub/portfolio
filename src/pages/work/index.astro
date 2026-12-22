@@ -9,50 +9,52 @@ import "@/styles/pages.css";
 
 const data = await getPortfolioData();
 const { projects } = data;
-const categories = [...new Set(projects.map((p) => p.category))];
 const stops = projectStops(data);
-const kms = [...stops.values()].map((s) => s.km.replace("KM ", ""));
+const kms = [...new Set([...stops.values()].map((s) => s.km.replace("KM ", "")))];
+/** client work first, then side projects: each its own section, as on the ride */
+const groups = [
+  { id: "client-work", title: "Client work", note: "Built at PT Multi Bit Group Asia, as part of its web team.", list: projects.filter((p) => p.kind === "client") },
+  { id: "side-projects", title: "Side projects", note: "Built outside the office, with small teams.", list: projects.filter((p) => (p.kind ?? "side") === "side") },
+].filter((g) => g.list.length);
 ---
 
 <Layout
   title="Work | Emirzaki, Full-Stack Developer"
-  description={`Selected web projects by Muhammad Emirzaki: ${projects.map((p) => p.title).join(", ")}.`}
+  description={`Web projects by Muhammad Emirzaki: client work at PT Multi Bit Group Asia, such as ${projects.filter((p) => p.kind === "client").slice(0, 2).map((p) => p.title).join(" and ")}, plus side projects.`}
 >
   <div class="night-page comic" style="--accent:#ff7ab3">
     <NightSky />
     <div class="container-x page-head">
       <p class="cap-tag pop-load" style="--i:0">
-        <span class="ch-km">KM {kms[0]}</span>
+        <span class="ch-km">KM {kms.join("–")}</span>
         <span>{projects.length} projects</span>
       </p>
       <h1 class="page-title lettering pop-load" style="--i:1">Work along the road</h1>
       <p class="cap cap-sub is-lead pop-load" style="--i:2">
-        Everything on the ride's open-air screen, up close: what it is, what I built and the stack behind it.
+        Client work from the office and side projects from outside it, up close: what each one is, what I built and the stack behind it.
       </p>
     </div>
 
-    <section class="container-x" aria-label="Projects">
-      {
-        categories.length > 1 && (
-          <div class="js-only filters" role="group" aria-label="Filter by category" data-filter>
-            <button type="button" class="btn" aria-pressed="true" data-filter-value="all">All</button>
-            {categories.map((c) => (
-              <button type="button" class="btn" aria-pressed="false" data-filter-value={c}>{c}</button>
-            ))}
-            <p class="label" role="status" data-filter-status></p>
+    {
+      groups.map((g) => (
+        <section class="container-x work-group" aria-labelledby={`${g.id}-h`}>
+          <div class="work-group-head">
+            <h2 id={`${g.id}-h`} class="work-group-title lettering">{g.title}</h2>
+            <p class="label">{g.note}</p>
           </div>
-        )
-      }
-      <ul class="comic-page">
-        {
-          projects.map((project, i) => (
-            <li data-category={project.category}>
-              <ProjectCard project={project} index={i} km={stops.get(project.id)?.km} eager={i === 0} />
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+          <ul class="comic-page">
+            {g.list.map((project) => {
+              const i = projects.indexOf(project);
+              return (
+                <li>
+                  <ProjectCard project={project} index={i} km={stops.get(project.id)?.km} eager={i === 0} />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    }
 
     <RoadStrip pose="point" bubble="Pick one!" />
   </div>

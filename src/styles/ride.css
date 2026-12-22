@@ -176,7 +176,7 @@
 .svg-sign { font-family: var(--font-sans); font-weight: 700; letter-spacing: 0.01em; }
 .svg-mono { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.06em; }
 
-/* the projects' layar tancap, with the real screenshots on its screen */
+/* the client work's layar tancap: on its screen, the project chosen on the city map */
 .screen-frame { position: relative; width: calc(7.5 * var(--mk)); aspect-ratio: 300 / 140; }
 .screen-frame .stop-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .screen-shots {
@@ -185,15 +185,43 @@
   top: 4.286%;
   width: 74.667%;
   height: 77.14%;
-  display: grid;
-  grid-template: 1fr 1fr / 1fr 1fr;
-  gap: 2px;
-  padding: 2px;
   pointer-events: auto;
 }
-.screen-shots a { position: relative; display: block; overflow: hidden; background: #2a1d33; }
+.screen-shots a { position: absolute; inset: 2px; display: block; overflow: hidden; background: #2a1d33; opacity: 0; transition: opacity 0.35s; }
+.screen-shots a.is-on { opacity: 1; }
+.screen-shots .shot-title { font-size: clamp(12px, 1.9vw, 30px); }
 /* the projector's warm light on the screen */
 .screen-shots a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgb(255 226 170 / 0.16)); }
+/* a project without a screenshot: its name, lit in the same dusk */
+.shot-title {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 4%;
+  background: linear-gradient(135deg, #5a2c54, #b0577a 60%, #f08a6a);
+  color: #fff4e6;
+  font: 600 clamp(7px, 0.9vw, 15px)/1.05 var(--font-display);
+  text-align: center;
+}
+
+/* the side projects' halte, with the screenshots on its four lit poster panels */
+.halte-frame { position: relative; width: calc(6.5 * var(--mk)); aspect-ratio: 260 / 140; }
+.halte-frame .stop-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.halte-shots {
+  position: absolute;
+  left: 9.23%;
+  top: 23.57%;
+  width: 81.54%;
+  height: 57.86%;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  pointer-events: auto;
+}
+.halte-shots a { position: relative; display: block; overflow: hidden; border-radius: 2px; background: #2a1d33; box-shadow: 0 0 10px rgb(255 236 200 / 0.35); }
+.halte-shots a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(255 244 220 / 0.14), transparent 50%); }
+
 @media (prefers-reduced-motion: no-preference) {
   .stop-screen .beam { animation: flicker 3.2s steps(1) infinite; }
 }
@@ -391,6 +419,8 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   font: 500 0.6875rem/1 var(--font-mono);
 }
 .km-post span { font-size: 0.5rem; }
+/* the speed limit at the start of the road, to scale: 67 cm wide, 2.7 m tall */
+.limit-sign { width: calc(0.667 * var(--mk)); }
 
 /* ---------- chapters: comic captions ----------
    The comic look itself is in comic.css; here is the layout, and each
@@ -430,7 +460,82 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 /* the few free-floating labels keep a soft dusk shadow */
 .chapter .label { color: #f3dccf; text-shadow: 0 1px 2px rgb(30 12 40 / 0.9), 0 0 18px rgb(30 12 40 / 0.85); }
 
-/* the projects stop: a grid of cards, each one link to its case study */
+/* client work: a pixel-art city map in a game-like panel, a numbered pin on
+   each building; the chosen project shows on the dossier card and the screen */
+.citymap {
+  width: min(100%, 36rem);
+  margin: 0 0 1rem;
+  padding: 0.35rem 0.5rem 0.6rem;
+  border: 3px solid #fbeee0;
+  border-radius: 4px;
+  background: radial-gradient(ellipse 70% 60% at 50% 58%, #3d2c56, #21162f 80%);
+  box-shadow: 0 0 0 3px #2a1730, 6px 6px 0 3px rgb(20 8 28 / 0.55);
+}
+.citymap-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; padding: 0.15rem 0.1rem 0.4rem; font: 500 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #f3dccf; }
+.citymap-bar { align-items: center; }
+.citymap-all { margin-left: auto; }
+.citymap-title { padding: 0.05rem 0.4rem; background: var(--color-speed); color: #2a1730; }
+.citymap-all { padding: 0.25rem 0.5rem; border: 2px solid #fbeee0; color: #fbeee0; text-decoration: none; box-shadow: 2px 2px 0 #2a1730; }
+.citymap-all:hover { background: #fbeee0; color: #2a1730; }
+.citymap-all:focus-visible { outline: 2px solid var(--color-data); outline-offset: 2px; }
+.citymap-stage { position: relative; width: 100%; }
+.citymap-img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.citymap-pins { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+.citymap-pins li { position: absolute; left: var(--x); top: var(--y); translate: -50% -100%; }
+.pin { position: relative; display: grid; justify-items: center; color: #2a1730; text-decoration: none; }
+.pin-no {
+  display: grid;
+  place-items: center;
+  min-width: 1.9rem;
+  min-height: 1.5rem;
+  padding: 0 0.3rem;
+  border: 2px solid #2a1730;
+  background: #fff4e6;
+  font: 600 0.75rem/1 var(--font-mono);
+  box-shadow: 2px 2px 0 #2a1730;
+  transition: background-color 0.15s, translate 0.15s;
+}
+/* the pin's point, down to the roof */
+.pin-no::after { content: ""; position: absolute; top: 100%; left: 50%; translate: -50% 0; border: 5px solid transparent; border-top-color: #2a1730; border-bottom: 0; }
+.pin.is-on .pin-no { background: var(--color-speed); translate: 0 -3px; }
+.pin:focus-visible { outline: none; }
+.pin:focus-visible .pin-no { outline: 2px solid var(--color-data); outline-offset: 2px; }
+/* the place's name over the active pin, kept inside the map: near the left
+   edge it hangs right, near the right edge it hangs left */
+.pin-name {
+  position: absolute;
+  bottom: calc(100% + 0.45rem);
+  left: 50%;
+  translate: calc(-1 * var(--x)) 0;
+  padding: 0.15rem 0.4rem;
+  background: #2a1730;
+  color: #fff4e6;
+  font: 500 0.6875rem/1.25 var(--font-mono);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.pin.is-on .pin-name { opacity: 1; }
+.pin-name::after { content: " →"; color: var(--color-speed); }
+.citymap-pins li:has(.is-on) { z-index: 1; }
+
+.dossiers { width: 100%; max-width: 34rem; }
+.dossier { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.9rem; align-items: start; padding: 0.6rem 1rem 0.75rem 0.6rem; border-radius: 1rem; background: var(--paper); color: var(--ink); box-shadow: var(--card-shadow); }
+.dossier[hidden] { display: none; }
+.dossier-shot { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.6rem; background: #ead8c8; }
+.dossier-shot .shot-title { font-size: 1rem; }
+.dossier-text { display: grid; gap: 0.25rem; min-width: 0; }
+.dossier-blurb { font-size: 0.875rem; line-height: 1.4; color: #5a4258; }
+.dossier-link { justify-self: start; margin-top: 0.15rem; font-weight: 600; color: #b0432c; text-decoration: underline; text-underline-offset: 0.2em; }
+.dossier-link:hover { text-decoration-thickness: 2px; }
+@media (max-width: 39.99rem) {
+  .dossier { grid-template-columns: 6rem 1fr; }
+  .pin-no { min-width: 1.6rem; min-height: 1.5rem; font-size: 0.6875rem; }
+}
+
+/* side projects: a grid of cards, each one link to its case study */
 .work-grid { display: grid; gap: 0.7rem; margin-bottom: 1rem; }
 @media (min-width: 40rem) { .work-grid { grid-template-columns: 1fr 1fr; } }
 .work-card {
@@ -637,6 +742,12 @@ html:not(.js) .sign-slot:not(:first-child),
     mask-image: linear-gradient(to top, #000 38.5%, transparent clamp(39%, var(--budget), 92%));
   }
   html.js .screen-frame { width: min(calc(7.5 * var(--mk)), calc((var(--budget) - 1svh) * 300 / 140)); }
+  html.js .halte-frame { width: min(calc(6.5 * var(--mk)), calc((var(--budget) - 1svh) * 260 / 140)); }
+  /* the city map, bar and frame included, ends inside the reading window */
+  html.js .citymap { width: min(100%, 36rem, calc((0.92 * var(--win-b) - 4svh - 3.6rem) * 352 / 282)); }
+  /* a short desktop window: the dossier drops its blurb so the button stays in */
+  @media (max-height: 56rem) { html.js .dossier-blurb { display: none; } }
+  @media (max-height: 56rem) { html.js .dossier { grid-template-columns: 6.5rem 1fr; } }
   html.js .ride-content {
     position: sticky;
     top: 0;
@@ -675,6 +786,10 @@ html:not(.js) .sign-slot:not(:first-child),
   html.js .chapter[data-kind="intro"] { padding-top: max(1.1rem, 2svh); }
   html.js .chapter-inner { gap: 1.2rem; }
   .chapter .btn { min-height: 2.75rem; }
+  /* stacked under the heading, the map takes the room the dossier had: its pin
+     names the place, a second tap opens it */
+  html.js .dossiers { display: none; }
+  html.js .citymap { width: min(100%, 36rem, calc((0.92 * var(--win-b) - 4svh - 3.6rem - 1.2rem - clamp(4.5rem, 1rem + 12vw, 8rem)) * 352 / 282)); margin-inline: auto; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) and (max-height: 45rem) {
   html.js .chapter[data-kind="intro"] .cap-body { display: none; }

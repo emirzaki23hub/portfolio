@@ -15,6 +15,9 @@ const pt = (deg: number, r: number) => {
   return [+(C + r * Math.cos(a)).toFixed(2), +(C + r * Math.sin(a)).toFixed(2)];
 };
 const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
+/** the speed limit from the sign at the start (LIMIT_KMH in ride.ts): a red notch on the dial */
+const LIMIT = 40;
+const notch = [pt(ang(LIMIT), 51.5), pt(ang(LIMIT) - 5, 56), pt(ang(LIMIT) + 5, 56)].map(([x, y]) => `${x},${y}`).join(" ");
 ---
 
 <div class="hud" data-hud style={`--n:${n}`}>
@@ -33,9 +36,10 @@ const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
             const major = v % 20 === 0;
             const [x1, y1] = pt(ang(v), major ? 42 : 46);
             const [x2, y2] = pt(ang(v), 51);
-            return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={v >= 100 ? "var(--color-speed)" : "#e6eaf2"} stroke-width={major ? 1.6 : 0.8} opacity={major ? 1 : 0.6} />;
+            return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={v > LIMIT ? "var(--color-speed)" : "#e6eaf2"} stroke-width={major ? 1.6 : 0.8} opacity={major ? 1 : 0.6} />;
           })
         }
+        <polygon points={notch} fill="#ff5a44" />
         {
           ticks
             .filter((v) => v % 20 === 0)
