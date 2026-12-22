@@ -66,7 +66,30 @@ const at = (i: number) => `--i:${i}`;
                 </h2>
               )}
 
-              {c.sub && <p class:list={["cap cap-sub pop", { "is-lead": lead }]} style={at(2)}>{c.sub}</p>}
+              {c.sub && !c.map && <p class:list={["cap cap-sub pop", { "is-lead": lead }]} style={at(2)}>{c.sub}</p>}
+
+              {c.map && c.sub && <p class="label pop" style={at(2)}>{c.sub}</p>}
+              {c.map && c.cards && (
+                <div class="dossiers pop" style={at(2)} aria-live="polite">
+                  {c.cards.map((w, j) => (
+                    <article class="dossier" data-dossier={j} hidden={j > 0} aria-labelledby={`${w.id}-dossier`}>
+                      <div class="dossier-shot">
+                        {w.image ? <Img src={w.image} alt="" widths={[240, 480]} sizes="10rem" class="size-full object-cover object-top" /> : <span class="shot-title" aria-hidden="true">{w.title}</span>}
+                      </div>
+                      <div class="dossier-text">
+                        <p class="work-meta">
+                          <span>{w.no}</span> {w.category}{w.role && ` · ${w.role}`}
+                        </p>
+                        <h3 id={`${w.id}-dossier`} class="work-title">{w.title}</h3>
+                        {w.blurb && <p class="dossier-blurb">{w.blurb}</p>}
+                        <a href={w.href} class="dossier-link">
+                          Open case study<span class="sr-only">: {w.title}</span> <span aria-hidden="true">→</span>
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
               {c.body && c.kind !== "intro" && <p class="cap cap-body pop" style={at(3)}>{c.body}</p>}
 
               {c.kind === "garage" && data.skills.some((s) => s.level) && (
@@ -86,13 +109,54 @@ const at = (i: number) => `--i:${i}`;
               </div>
             )}
 
-            {c.kind === "projects" && c.cards && (
+            {c.map && c.cards && (
+              <div class="chapter-side chapter-side-wide">
+                <figure class="citymap pop" style={at(3)} data-citymap data-on="0">
+                  <figcaption class="citymap-bar">
+                    <span class="citymap-title">City map · {c.cards.length} sites</span>
+                    {c.links?.[0] && (
+                      <a href={c.links[0].href} class="citymap-all">
+                        {c.links[0].label} <span aria-hidden="true">→</span>
+                      </a>
+                    )}
+                  </figcaption>
+                  <div class="citymap-stage" style={`aspect-ratio:${c.map.w}/${c.map.h}`}>
+                    <img
+                      src={c.map.src}
+                      width={c.map.w}
+                      height={c.map.h}
+                      alt="A pixel-art map of Jakarta, Monas in the middle, with one building for each client project."
+                      class="citymap-img"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <ol class="citymap-pins" aria-label="Client work">
+                      {c.cards.map((w, j) => {
+                        const pin = c.map!.pins[j];
+                        return (
+                          pin && (
+                            <li style={`--x:${pin.x}%;--y:${pin.y}%`}>
+                              <a href={w.href} class:list={["pin", { "is-on": j === 0 }]} data-pin={j}>
+                                <span class="pin-no" aria-hidden="true">{String(j + 1).padStart(2, "0")}</span>
+                                <span class="pin-name">{w.title}</span>
+                              </a>
+                            </li>
+                          )
+                        );
+                      })}
+                    </ol>
+                  </div>
+                </figure>
+              </div>
+            )}
+
+            {c.kind === "projects" && c.cards && !c.map && (
               <div class="chapter-side chapter-side-wide">
                 <ul class="work-grid" aria-label="Projects">
                   {c.cards.map((w, j) => (
                     <li class="work-card pop" style={at(3 + j)}>
                       <div class="work-shot">
-                        {w.image && <Img src={w.image} alt="" widths={[240, 480]} sizes="12rem" class="size-full object-cover object-top" />}
+                        {w.image ? <Img src={w.image} alt="" widths={[240, 480]} sizes="12rem" class="size-full object-cover object-top" /> : <span class="shot-title" aria-hidden="true">{w.title}</span>}
                       </div>
                       <div class="work-text">
                         <p class="work-meta">
@@ -101,7 +165,7 @@ const at = (i: number) => `--i:${i}`;
                         <h3 class="work-title">
                           <a href={w.href} class="work-link">{w.title}</a>
                         </h3>
-                        <p class="work-tech">{w.tech.join(" · ")}</p>
+                        {w.tech.length > 0 && <p class="work-tech">{w.tech.join(" · ")}</p>}
                       </div>
                       <span class="work-go" aria-hidden="true">→</span>
                     </li>
@@ -168,3 +232,51 @@ const at = (i: number) => `--i:${i}`;
   </div>
   </div>
 </div>
+
+<script>
+  /* The client-work map: pointing at a building (or tabbing to its pin) shows
+     its project on the card beside the map and on the layar tancap. On a touch
+     screen the first tap shows it and a second tap opens it. Listeners sit on
+     the document, so they survive page swaps. */
+  let touch = false;
+  let wasOn = true;
+  const pinOf = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>("[data-pin]") ?? null;
+  const select = (pin: HTMLElement) => {
+    const map = pin.closest<HTMLElement>("[data-citymap]");
+    const chapter = pin.closest("section");
+    const i = pin.dataset.pin;
+    if (!map || !chapter || !i || map.dataset.on === i) return;
+    map.dataset.on = i;
+    for (const p of chapter.querySelectorAll<HTMLElement>("[data-pin]")) p.classList.toggle("is-on", p.dataset.pin === i);
+    for (const d of chapter.querySelectorAll<HTMLElement>("[data-dossier]")) d.hidden = d.dataset.dossier !== i;
+    for (const s of document.querySelectorAll<HTMLElement>(`[data-shots="${chapter.id}"] [data-shot]`)) s.classList.toggle("is-on", s.dataset.shot === i);
+  };
+  document.addEventListener("keydown", () => (touch = false), true);
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      touch = e.pointerType !== "mouse";
+      wasOn = pinOf(e)?.classList.contains("is-on") ?? true;
+    },
+    true,
+  );
+  document.addEventListener("pointerover", (e) => {
+    const pin = pinOf(e);
+    if (pin && e.pointerType === "mouse") select(pin);
+  });
+  document.addEventListener("focusin", (e) => {
+    const pin = pinOf(e);
+    if (pin) select(pin);
+  });
+  document.addEventListener(
+    "click",
+    (e) => {
+      const pin = pinOf(e);
+      if (!pin || !touch || wasOn) return;
+      e.preventDefault();
+      select(pin);
+      wasOn = true;
+    },
+    true,
+  );
+</script>

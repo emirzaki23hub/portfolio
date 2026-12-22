@@ -2,18 +2,21 @@ import type { ImageMetadata } from "astro";
 import { slugify, type PortfolioData } from "./strapi";
 import { resolveImage } from "./images";
 import { pad, whatsappHref } from "./site";
+import { MAP_H, MAP_W, cityFile } from "./citymap";
 
 /**
  * The home page is one ride through Jakarta at dusk. Each chapter is one stop:
- * start, school and jobs in order (the experience), then all the projects at
- * one stop of their own, the workshop and the parking.
+ * start, school and jobs in order (the experience), then the projects at two
+ * stops of their own (client work at the office, and side projects), the
+ * workshop and the parking.
  */
 
 export type Sign =
   | { type: "none" }
   | { type: "green"; title: string; sub: string }
-  /** an open-air cinema screen (layar tancap) showing the projects */
-  | { type: "screen"; shots: { title: string; image?: ImageMetadata | string; href: string }[] }
+  /** the projects' screenshots: on an open-air cinema screen (layar tancap, client
+   * work) or on the poster panels of a bus shelter (halte, side projects) */
+  | { type: "screen" | "halte"; shots: { title: string; image?: ImageMetadata | string; href: string }[] }
   /** names of the tools shown on the engine and on the body (Workshop.astro) */
   | { type: "garage"; back: string[]; front: string[] }
   | { type: "parking" };
@@ -31,7 +34,9 @@ export interface Chapter {
   chips?: string[];
   links?: { label: string; href: string; external?: boolean; primary?: boolean; download?: string }[];
   /** the projects stop: one card each */
-  cards?: { id: string; no: string; title: string; category: string; image?: ImageMetadata | string; tech: string[]; href: string }[];
+  cards?: { id: string; no: string; title: string; category: string; image?: ImageMetadata | string; tech: string[]; href: string; role?: string; blurb?: string }[];
+  /** client work: the pixel city map, with a pin (percent) for each card, in card order */
+  map?: { src: string; w: number; h: number; pins: ({ x: number; y: number } | undefined)[] };
   sign: Sign;
 }
 
@@ -106,27 +111,39 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     });
   }
 
-  if (data.projects.length) {
+  const cityMapOf = (ids: string[]) => {
+    const { file, pins } = cityFile(ids);
+    return { src: `/map/${file}`, w: MAP_W, h: MAP_H, pins: ids.map((id) => pins.find((p) => p.id === id)) };
+  };
+  /** one stop for a group of projects: a card each, and their screenshots on the set piece */
+  const projectStop = (group: "client" | "side", id: string, tl: [string, string], where: string, heading: string, sub: string, sign: "screen" | "halte") => {
+    const list = data.projects.filter((pr) => (pr.kind ?? "side") === group);
+    if (!list.length) return;
     out.push({
-      id: "projects",
+      id,
       kind: "projects",
-      tl: ["Work", "Projects"],
-      kicker: kicker("Layar tancap · Projects"),
-      heading: "Selected work",
-      sub: "Things I have built with teams and clients, each with its own case study.",
+      tl,
+      kicker: kicker(where),
+      heading,
+      sub,
       links: [{ label: "All projects", href: "/work/", primary: true }],
-      cards: data.projects.map((pr, i) => ({
+      cards: list.map((pr) => ({
         id: pr.id,
-        no: `P/${pad(i + 1)}`,
+        no: `P/${pad(data.projects.indexOf(pr) + 1)}`,
         title: pr.title,
-        category: pr.category,
+        category: pr.year ?? pr.category,
         image: resolveImage(pr.image),
         tech: pr.tech.slice(0, 3),
         href: `/work/${pr.id}/`,
+        role: pr.role,
+        blurb: pr.description,
       })),
-      sign: { type: "screen", shots: data.projects.map((pr) => ({ title: pr.title, image: resolveImage(pr.image), href: `/work/${pr.id}/` })) },
+      map: sign === "screen" ? cityMapOf(list.map((pr) => pr.id)) : undefined,
+      sign: { type: sign, shots: list.map((pr) => ({ title: pr.title, image: resolveImage(pr.image), href: `/work/${pr.id}/` })) },
     });
-  }
+  };
+  projectStop("client", "client-work", ["Work", "Client work"], "Layar tancap · Client work", "Client work", "Built at PT Multi Bit Group Asia", "screen");
+  projectStop("side", "side-projects", ["Side", "Side projects"], "Halte · Side projects", "Side projects", "Built outside the office, with small teams.", "halte");
 
   out.push({
     id: "bengkel",
@@ -161,10 +178,10 @@ export function buildChapters(data: PortfolioData): Chapter[] {
   return out;
 }
 
-/** Where the projects stand on the ride: the kilometre of their stop, and a link to it. */
+/** Where each project stands on the ride: the kilometre of its stop, and a link to it. */
 export function projectStops(data: PortfolioData): Map<string, { km: string; href: string }> {
-  const stop = buildChapters(data).find((c) => c.kind === "projects");
-  if (!stop) return new Map();
-  const at = { km: stop.kicker.split(" · ")[0], href: `/#${stop.id}` };
-  return new Map(data.projects.map((pr) => [pr.id, at]));
+  const out = new Map<string, { km: string; href: string }>();
+  for (const c of buildChapters(data).filter((c) => c.kind === "projects"))
+    for (const card of c.cards ?? []) out.set(card.id, { km: c.kicker.split(" · ")[0], href: `/#${c.id}` });
+  return out;
 }

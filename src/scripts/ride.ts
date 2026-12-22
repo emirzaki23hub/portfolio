@@ -48,6 +48,9 @@ const EXIT_MS = 1800; // rev, wheelie, gone
 const BACK_MS = 1300;
 const REV_MS = 320;
 const MAX_STOPS = 0.7; // top speed by wheel or finger, in stops per second
+/** The speed limit on the sign at the start (Stop.astro): the top speed reads as this on
+ * the speedometer, and the rider keeps to it, even riding off at the end. */
+const LIMIT_KMH = 40;
 /** How closely the ride follows: a wheel gets a soft glide, a finger wants it at once. */
 const GLIDE = { pull: 8, settle: 0.06 };
 const GRIP = { pull: 16, settle: 0.03 };
@@ -427,8 +430,8 @@ export function initRide(): Cleanup {
     }
 
     // riding off at the end: the needle swings up with the throttle
-    const gas = exit?.mode === "leave" ? 30 + 90 * clamp01((now - exit.t0 - REV_MS) / 900) : 0;
-    const target = Math.max(gas, Math.min(120, (Math.abs(ds) / dt) * 1000 * 60));
+    const gas = exit?.mode === "leave" ? 30 + (LIMIT_KMH - 30) * clamp01((now - exit.t0 - REV_MS) / 900) : 0;
+    const target = Math.min(LIMIT_KMH, Math.max(gas, (Math.abs(ds) / dt) * 1000 * (LIMIT_KMH / MAX_STOPS)));
     speed += (target - speed) * (target > speed ? 0.35 : 0.08);
 
     if (needle) needle.style.transform = `rotate(${(-120 + (speed / 120) * 240).toFixed(1)}deg)`;

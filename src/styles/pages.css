@@ -185,3 +185,22 @@
   html.js .roadside[data-reveal] .bubble-note { opacity: 0; scale: 0.4; }
   html.js .roadside[data-reveal].is-in .bubble-note { opacity: 1; scale: 1; transition-delay: 1.8s; }
 }
+
+/* /work: client work and side projects, each its own section */
+.work-group { margin-top: clamp(2rem, 5vw, 3.5rem); }
+.work-group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1.5rem; margin-bottom: 1.2rem; }
+.work-group-title { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3rem); }
+/* a project without a screenshot: its name, lit in the dusk colours */
+.panel-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8%;
+  background: linear-gradient(135deg, #5a2c54, #b0577a 60%, #f08a6a);
+  color: #fff4e6;
+  place-items: start end;
+  font: 500 0.75rem/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
