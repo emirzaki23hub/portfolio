@@ -27,7 +27,7 @@ const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
 
     <div class="speedo" aria-hidden="true">
       <svg viewBox="0 0 120 120" class="block w-full">
-        <circle cx="60" cy="60" r="57" fill="#0b1020" stroke="#c3c9d4" stroke-width="2.5" />
+        <circle cx="60" cy="60" r="57" fill="#2a1730" stroke="#e8c9b8" stroke-width="2" />
         {
           ticks.map((v) => {
             const major = v % 20 === 0;
@@ -42,7 +42,7 @@ const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
             .map((v) => {
               const [x, y] = pt(ang(v), 33);
               return (
-                <text x={x} y={y} fill="#9aa6bd" font-size="7" font-family="var(--font-mono)" text-anchor="middle" dominant-baseline="central">
+                <text x={x} y={y} fill="#d2b9b0" font-size="7" font-family="var(--font-mono)" text-anchor="middle" dominant-baseline="central">
                   {v}
                 </text>
               );
@@ -51,7 +51,7 @@ const ticks = Array.from({ length: 25 }, (_, i) => i * 5);
         <rect x="36" y="66" width="48" height="26" rx="4" fill="#9fb39a" opacity="0.9" />
         <text x="60" y="78" fill="#18210f" font-size="10" font-family="var(--font-mono)" font-weight="700" text-anchor="middle" data-clock data-clock-format="short">--:--</text>
         <text x="60" y="88" fill="#18210f" font-size="5.5" font-family="var(--font-mono)" text-anchor="middle" data-odo>ODO 000.0</text>
-        <text x="60" y="56" fill="#9aa6bd" font-size="5" font-family="var(--font-mono)" text-anchor="middle">km/h</text>
+        <text x="60" y="56" fill="#d2b9b0" font-size="5" font-family="var(--font-mono)" text-anchor="middle">km/h</text>
         <g data-speed-needle style="transform-origin:60px 60px;transform:rotate(-120deg)">
           <line x1="60" y1="60" x2="60" y2="14" stroke="var(--color-speed)" stroke-width="2" stroke-linecap="round" />
         </g>

@@ -22,12 +22,12 @@ const kms = [...stops.values()].map((s) => s.km.replace("KM ", ""));
     <NightSky />
     <div class="container-x page-head">
       <p class="cap-tag pop-load" style="--i:0">
-        <span class="ch-km">KM {kms[0]}–{kms[kms.length - 1]}</span>
+        <span class="ch-km">KM {kms[0]}</span>
         <span>{projects.length} projects</span>
       </p>
       <h1 class="page-title lettering pop-load" style="--i:1">Work along the road</h1>
       <p class="cap cap-sub is-lead pop-load" style="--i:2">
-        Every billboard from the ride, up close: what it is, what I built and the stack behind it.
+        Everything on the ride's open-air screen, up close: what it is, what I built and the stack behind it.
       </p>
     </div>
 
@@ -54,6 +54,6 @@ const kms = [...stops.values()].map((s) => s.km.replace("KM ", ""));
       </ul>
     </section>
 
-    <RoadStrip pose="point" bubble="Pick a billboard!" />
+    <RoadStrip pose="point" bubble="Pick one!" />
   </div>
 </Layout>

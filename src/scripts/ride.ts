@@ -14,16 +14,15 @@
  *  - past the last stop the rider hits the gas, pops a little wheelie, says
  *    goodbye and rides off the screen (and comes back if you scroll up),
  *  - wheels, speedometer and odometer follow distance and speed,
- *  - left alone, the page scrolls itself at an easy pace (the autopilot), slower
- *    at each stop so there is time to read. At the end the rider comes back, at
- *    the start they set off again: an endless loop,
- *  - scrolling goes faster, up to a top speed (MAX_STOPS): the ride follows the
- *    scroll position at that speed, and what a hard flick had left is dropped.
- *    The page itself scrolls natively, and the timeline and the keyboard are
- *    not limited, so nobody has to sit through the ride to get somewhere. The
- *    autopilot moves the ride, not the page: the scroll position is brought
- *    along only now and then (sync), as scrolling the page every frame is slow
- *    in Safari and gets in the way of a finger,
+ *  - the ride moves only when you scroll: left alone, it stands still where
+ *    you left it, with the engine idling (traffic keeps going past),
+ *  - scrolling has a top speed (MAX_STOPS), so captions stay readable: the ride
+ *    follows the scroll position at that speed, and what a hard flick had left
+ *    is dropped once the scrolling stops. The page itself scrolls natively,
+ *    and the timeline and the keyboard are not limited, so nobody has to sit
+ *    through the ride to get somewhere. The scroll position is brought along
+ *    only now and then (sync), as scrolling the page every frame is slow in
+ *    Safari and gets in the way of a finger,
  *  - when nothing moves (paused, or a finger holds the page) the engine idles,
  *  - the URL follows the ride (/#bengkel), so a reload, a shared link or Back
  *    from a case study comes back to the same stop.
@@ -37,7 +36,7 @@ type Cleanup = () => void;
 const KM_PER_STOP = 1.7;
 
 /** What the rider does while parked at each kind of stop (see Scooter.astro). */
-const POSE: Record<string, string> = { intro: "start", edu: "grad", job: "ride", project: "point", garage: "wrench", park: "wave" };
+const POSE: Record<string, string> = { intro: "start", edu: "grad", job: "ride", projects: "point", garage: "wrench", park: "wave" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const TURN_MS = 1900;
@@ -48,17 +47,12 @@ const FRONT_COS = 0.41;
 const EXIT_MS = 1800; // rev, wheelie, gone
 const BACK_MS = 1300;
 const REV_MS = 320;
-/** Autopilot: seconds for one stop (by its amount of text), and between stops. */
-const readTime = (words: number) => Math.min(16, Math.max(8, 4 + words / 4));
-const LAST_S = 18; // the contact stop, before riding off
-const CRUISE_KMH = 20; // what the speedometer shows meanwhile
-const BETWEEN_S = 4; // pace halfway between two stops, in seconds per stop
-const BACK_RATE = 1.8; // the way back has been read already
 const MAX_STOPS = 0.7; // top speed by wheel or finger, in stops per second
 /** How closely the ride follows: a wheel gets a soft glide, a finger wants it at once. */
 const GLIDE = { pull: 8, settle: 0.06 };
 const GRIP = { pull: 16, settle: 0.03 };
-const SET_OFF_MS = 2600; // a look at the opening (and the garage door) first
+/** After the last scroll input, a capped ride rolls on this long to catch up, then drops the rest. */
+const COAST_MS = 700;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -207,7 +201,6 @@ export function initRide(): Cleanup {
   const shown = chapters.map(() => false); // captions popped in (.is-in)
   let tucked = false; // header slid away while riding on
   let speed = 0;
-  let auto = false; // the autopilot is driving
   let pos = 0; // where the ride is, px: at most a moment behind scrollY
   let active = -1;
   let frame = 0;
@@ -435,7 +428,7 @@ export function initRide(): Cleanup {
 
     // riding off at the end: the needle swings up with the throttle
     const gas = exit?.mode === "leave" ? 30 + 90 * clamp01((now - exit.t0 - REV_MS) / 900) : 0;
-    const target = Math.max(gas, auto ? CRUISE_KMH : 0, Math.min(120, (Math.abs(ds) / dt) * 1000 * 60));
+    const target = Math.max(gas, Math.min(120, (Math.abs(ds) / dt) * 1000 * 60));
     speed += (target - speed) * (target > speed ? 0.35 : 0.08);
 
     if (needle) needle.style.transform = `rotate(${(-120 + (speed / 120) * 240).toFixed(1)}deg)`;
@@ -489,8 +482,7 @@ export function initRide(): Cleanup {
   };
   const arrows = [...(hud?.querySelectorAll<HTMLButtonElement>("[data-step]") ?? [])];
 
-  // Keyboard: tabbing to a stop's link rides there, so its text is in view (and
-  // the autopilot waits). Not for a mouse: the link must not move under the click.
+  // Keyboard: tabbing to a stop's link rides there, so its text is in view. Not for a mouse: the link must not move under the click.
   const onFocus = (e: FocusEvent) => {
     const el = e.target as HTMLElement;
     if (reduce || !el.matches("a:focus-visible, button:focus-visible")) return;
@@ -500,15 +492,7 @@ export function initRide(): Cleanup {
     scrollToEl(chapters[k]);
   };
 
-  /* ---------- autopilot ---------- */
-  const pace = chapters.map((c, k) => (k === n - 1 ? LAST_S : readTime((c.textContent ?? "").trim().split(/\s+/).length)));
-  /** Seconds per stop at position s: the stop's own pace there, BETWEEN_S halfway to the next. */
-  const secsAt = (at: number) => {
-    const k = Math.round(at);
-    return BETWEEN_S + (pace[k] - BETWEEN_S) * (1 + Math.cos(2 * Math.PI * (at - k)));
-  };
-  let dir = 1; // follows the rider; turns at both ends
-  let gear = 0; // speed as a multiple of the autopilot's pace; eases to 1, or to 0 to stand still
+  /* ---------- following the scroll ---------- */
   /** The page's scroll position. Safari rounds scrollY to whole pixels; Lenis knows it exactly. */
   const pageY = () => {
     const lenis = getLenis();
@@ -521,29 +505,16 @@ export function initRide(): Cleanup {
   let shift = 0; // where they want to be = scrollY + shift (see the change of direction below)
   let capped = false; // scrolled by wheel or finger, not by a click, a key or a link
   let feel = GLIDE;
-  let waitTill = performance.now() + SET_OFF_MS;
-  let atEnd = false;
   let fingers = false; // holding the page (or the mouse button) holds the ride
-  let lastMouse = 0;
+  let settled = true; // page and ride were brought together since the last scrolling
   // Landed on a #stop. Safari then jumps to the element by itself, some px off,
   // which would read as riding back: hold the stop until the first input.
   let landed = -1;
   let landedTill = 0;
 
-  /** Someone is aiming at, reading with, or selecting something here: stand still. */
-  const busy = (now: number) => {
-    if (menuBtn?.getAttribute("aria-expanded") === "true") return true;
-    const a = document.activeElement;
-    if (a?.matches("a:focus-visible, button:focus-visible") && a.closest("[data-chapter], [data-sign]")) return true;
-    // only while the mouse moves: a billboard passing under a resting one does not count
-    if (now - lastMouse < 3000 && root.querySelector(":is([data-chapter], [data-sign]) :is(a, button):hover")) return true;
-    return !(getSelection()?.isCollapsed ?? true);
-  };
-
   const drive = (now: number, dt: number) => {
     if (landed >= 0 && now < landedTill && Math.abs(scrollY - stopY(landed)) > 0.5) scrollTo(0, stopY(landed));
     const y0 = pageY();
-    const v = (seg / secsAt(s)) * (dir < 0 ? BACK_RATE : 1); // px per second
     const step = y0 - seenY;
     if (Math.abs(step) > 0.5) {
       // Changing direction counts at once: what was left to ride the other way is dropped.
@@ -553,15 +524,14 @@ export function initRide(): Cleanup {
       }
       movedAt = now;
       following = true;
-      if (atEnd) waitTill = 0;
-      atEnd = false;
+      settled = false;
     }
     seenY = y0;
     const gap = y0 + shift - pos;
 
-    // Someone is scrolling: follow, up to the top speed.
-    if (fingers || now - movedAt < 100 || (following && !capped && Math.abs(gap) > 1)) {
-      auto = false;
+    // Someone is scrolling: follow, up to the top speed. A capped ride rolls on a
+    // moment after the input stops, so a short scroll is ridden all the way.
+    if (fingers || now - movedAt < 100 || (following && Math.abs(gap) > 1 && (!capped || now - movedAt < COAST_MS))) {
       let move = 0;
       if (following) {
         if (capped) {
@@ -570,34 +540,20 @@ export function initRide(): Cleanup {
           move = vel * dt;
         } else move = gap * Math.min(1, 12 * dt);
         if (Math.abs(gap) < 1 || move / gap > 1) move = gap;
-        dir = want;
       }
       pos += move;
-      gear = capped ? Math.abs(move) / dt / v : 0;
       if (move) schedule();
       return;
     }
     following = false;
     vel = 0;
-
-    const end = rideEnd - vh;
-    if (now >= waitTill && (dir > 0 ? pos >= end - 1 : pos <= 0.5)) {
-      // let the goodbye, or the turn at the start, play out before going the other way
-      waitTill = now + (atEnd ? 0 : dir > 0 ? EXIT_MS + 900 : TURN_MS + 900);
-      if (atEnd) dir = -dir;
-      atEnd = !atEnd;
-      gear = 0;
+    // Standing still: bring the page to where the ride is, once, which drops what
+    // is left of a hard flick (nothing moves on screen). A pixel or so is only
+    // rounding, and syncing for it every frame would cancel the next smooth scroll.
+    if (!settled) {
+      settled = true;
+      if (Math.abs(gap) > 1.5 || shift) sync();
     }
-    const goal = paused || now < waitTill || busy(now) ? 0 : 1;
-    gear += (goal - gear) * (1 - Math.exp(-dt / 0.45));
-    if (!goal && gear < 0.03) gear = 0;
-    auto = gear > 0;
-    if (auto) {
-      pos = Math.min(end, Math.max(0, pos + dir * Math.min(v * gear, MAX_STOPS * seg) * dt));
-      schedule();
-    }
-    // bring the page along: also drops what is left of a hard flick
-    if (Math.abs(y0 - pos) > vh * 0.5 && now - movedAt > 600) sync();
   };
   /** Put the page's own scroll position where the ride is (nothing moves on screen). */
   const sync = () => {
@@ -634,7 +590,6 @@ export function initRide(): Cleanup {
   };
   const onMouse = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
-    lastMouse = performance.now();
     if (!e.buttons) fingers = false; // a right-click menu swallows the mouseup
   };
 
