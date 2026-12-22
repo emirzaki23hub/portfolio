@@ -42,9 +42,11 @@ const body = (project.longDescription ?? "")
   .filter(Boolean);
 
 const meta = [
-  { k: "Category", v: project.category },
+  { k: "Type", v: project.kind === "client" ? "Client work" : "Side project" },
   project.year && { k: "Year", v: project.year },
   { k: "Role", v: project.role ?? data.personalInfo.title },
+  project.builtAt && { k: "Built at", v: project.builtAt },
+  project.team && { k: "Team", v: project.team },
 ].filter(Boolean) as { k: string; v: string }[];
 
 const url = new URL(`/work/${project.id}/`, SITE.url).href;
@@ -55,7 +57,7 @@ const jsonLd = [
     name: project.title,
     ...(project.description ? { description: project.description } : {}),
     url,
-    ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
+    ...(project.liveUrl && !project.liveLabel ? { sameAs: project.liveUrl } : {}),
     ...(project.year ? { dateCreated: project.year } : {}),
     keywords: project.tech.join(", "),
     creator: { "@type": "Person", name: data.personalInfo.name, url: SITE.url },
@@ -76,7 +78,7 @@ const social = cover
   : undefined;
 const stop = projectStops(data).get(project.id);
 const lead = project.description ?? `${project.title}, a project by ${data.personalInfo.name}.`;
-const metaDescription = clip(lead.length >= 70 ? lead : `${lead} Built with ${project.tech.join(", ")}.`, 160);
+const metaDescription = clip(lead.length >= 70 || !project.tech.length ? lead : `${lead} Built with ${project.tech.join(", ")}.`, 160);
 ---
 
 <Layout
@@ -104,7 +106,7 @@ const metaDescription = clip(lead.length >= 70 ? lead : `${lead} Built with ${pr
         <div class="cap-actions pop-load" style="--i:3">
           {project.liveUrl && (
             <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-              Visit live site <span class="arrow" aria-hidden="true">↗</span>
+              {project.liveLabel ?? "Visit live site"} <span class="arrow" aria-hidden="true">↗</span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
           )}
@@ -165,12 +167,16 @@ const metaDescription = clip(lead.length >= 70 ? lead : `${lead} Built with ${pr
             ))}
           </dl>
         </section>
-        <section>
-          <h2 class="cap-tag is-small pop" data-reveal>Stack</h2>
-          <ul class="stickers pop" data-reveal style="--i:1">
-            {project.tech.map((t) => <li class="chip">{t}</li>)}
-          </ul>
-        </section>
+        {
+          project.tech.length > 0 && (
+            <section>
+              <h2 class="cap-tag is-small pop" data-reveal>Stack</h2>
+              <ul class="stickers pop" data-reveal style="--i:1">
+                {project.tech.map((t) => <li class="chip">{t}</li>)}
+              </ul>
+            </section>
+          )
+        }
       </div>
 
       <nav aria-label="More projects" class="container-x next-stops">

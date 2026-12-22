@@ -19,6 +19,7 @@ const no = `P/${pad(index + 1)}`;
 
 <article class="panel" data-reveal style={`--i:${index % 2}`}>
   <div class="panel-art">
+    {!src && <span class="panel-placeholder" aria-hidden="true">Site no longer online</span>}
     {
       src && (
         <Img
@@ -34,13 +35,15 @@ const no = `P/${pad(index + 1)}`;
   </div>
   <p class="cap-tag panel-tag">
     <span class="ch-km">{km ?? no}</span>
-    <span>{km ? `${no} · ` : ""}{project.category}</span>
+    <span>{km ? `${no} · ` : ""}{project.kind === "client" ? "Client work" : "Side project"}{project.year ? ` · ${project.year}` : ""}</span>
   </p>
   <div class="panel-text">
     <h2 class="panel-title lettering"><a href={`/work/${project.id}/`}>{project.title}</a></h2>
     {project.description && <p class="cap">{project.description}</p>}
-    <ul class="stickers" aria-label="Stack">
-      {project.tech.slice(0, 4).map((t) => <li class="chip">{t}</li>)}
-    </ul>
+    {project.tech.length > 0 && (
+      <ul class="stickers" aria-label="Stack">
+        {project.tech.slice(0, 4).map((t) => <li class="chip">{t}</li>)}
+      </ul>
+    )}
   </div>
 </article>
