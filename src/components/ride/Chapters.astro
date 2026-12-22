@@ -1,12 +1,13 @@
 ---
 /**
- * The chapters, as comic captions: a narration tag (where we are), comic
- * lettering for the heading, and the text in caption boxes. In the live ride
+ * The chapters, as captions: a tag (where we are), serif lettering for the
+ * heading, and the text on paper cards; the projects as a grid of cards. In the live ride
  * each .pop piece pops in after the one before (--i) as the chapter scrolls
  * into the reading window (ride.ts adds .is-in). Without JS or with reduced
  * motion everything is simply there.
  */
 import CopyEmail from "@/components/CopyEmail.astro";
+import Img from "@/components/Img.astro";
 import type { Chapter } from "@/lib/ride";
 import type { PortfolioData } from "@/lib/strapi";
 
@@ -31,7 +32,7 @@ const at = (i: number) => `--i:${i}`;
   {
     chapters.map((c, k) => {
       const [km, ...where] = c.kicker.split(" · ");
-      const lead = c.kind === "intro" || c.kind === "project";
+      const lead = c.kind === "intro" || c.kind === "projects";
       const links = c.links && (
         <div class="cap-actions pop" style={at(5)}>
           {c.links.map((l) => (
@@ -85,7 +86,32 @@ const at = (i: number) => `--i:${i}`;
               </div>
             )}
 
-            {(c.kind === "project" || c.kind === "park") && (
+            {c.kind === "projects" && c.cards && (
+              <div class="chapter-side chapter-side-wide">
+                <ul class="work-grid" aria-label="Projects">
+                  {c.cards.map((w, j) => (
+                    <li class="work-card pop" style={at(3 + j)}>
+                      <div class="work-shot">
+                        {w.image && <Img src={w.image} alt="" widths={[240, 480]} sizes="12rem" class="size-full object-cover object-top" />}
+                      </div>
+                      <div class="work-text">
+                        <p class="work-meta">
+                          <span>{w.no}</span> {w.category}
+                        </p>
+                        <h3 class="work-title">
+                          <a href={w.href} class="work-link">{w.title}</a>
+                        </h3>
+                        <p class="work-tech">{w.tech.join(" · ")}</p>
+                      </div>
+                      <span class="work-go" aria-hidden="true">→</span>
+                    </li>
+                  ))}
+                </ul>
+                {links}
+              </div>
+            )}
+
+            {c.kind === "park" && (
               <div class="chapter-side is-low">
                 {c.kind === "park" && <a href={`mailto:${p.email}`} class="cap cap-email pop" style={at(3)}>{p.email}</a>}
                 {c.kind === "park" && <div class="pop" style={at(4)}><CopyEmail email={p.email} /></div>}

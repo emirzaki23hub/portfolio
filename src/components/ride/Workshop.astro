@@ -12,7 +12,7 @@ interface Props {
   front: string[];
 }
 const { back, front } = Astro.props;
-const INK = "#0b1020";
+const INK = "#3a2140"; // a deep plum line, not black
 const BACK = "#ffc65c";
 const FRONT = "#7cc4ff";
 
@@ -31,7 +31,7 @@ const tags = [
 ---
 
 <svg viewBox="0 25 340 165" class="stop-art" aria-hidden="true">
-  <g stroke={INK} stroke-width="2.4" stroke-linejoin="round">
+  <g stroke={INK} stroke-width="1.56" stroke-linejoin="round">
     {/* a stack of tyres outside */}
     <ellipse cx="-26" cy="180" rx="22" ry="9" fill="#15171c" />
     <ellipse cx="-26" cy="168" rx="22" ry="9" fill="#15171c" />
@@ -49,13 +49,13 @@ const tags = [
   <circle class="lamp-glow" cx="170" cy="104" r="80" fill="url(#glow-warm)" />
 
   {/* the lift */}
-  <g stroke={INK} stroke-width="2" stroke-linejoin="round">
+  <g stroke={INK} stroke-width="1.3" stroke-linejoin="round">
     <path d="M122 178 L218 189 M218 178 L122 189" stroke="#9aa1b0" stroke-width="3.4" />
     <rect x="98" y="172" width="144" height="6" rx="1.5" fill="#d6382d" />
     <rect x="110" y="187" width="120" height="4" rx="1" fill="#59627a" />
   </g>
 
-  <g transform={`translate(86.3 70.3) scale(${S})`} stroke={INK} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <g transform={`translate(86.3 70.3) scale(${S})`} stroke={INK} stroke-width="1.56" stroke-linejoin="round" stroke-linecap="round">
     <use href="#sc-grip" />
     {/* ---------- the engine, under the cowl ---------- */}
     <g class="ws-engine">
@@ -108,11 +108,11 @@ const tags = [
   {
     tags.map((t) => (
       <g class="ws-tag" style={`--i:${t.i}`}>
-        <path d={`M${t.from} ${rowY(t.i % 5) + 8} L${t.to[0]} ${t.to[1]}`} stroke={INK} stroke-width="3.6" stroke-linecap="round" />
+        <path d={`M${t.from} ${rowY(t.i % 5) + 8} L${t.to[0]} ${t.to[1]}`} stroke={INK} stroke-width="2.34" stroke-linecap="round" />
         <path d={`M${t.from} ${rowY(t.i % 5) + 8} L${t.to[0]} ${t.to[1]}`} stroke={t.color} stroke-width="1.7" stroke-linecap="round" />
-        <circle cx={t.to[0]} cy={t.to[1]} r="2.8" fill={t.color} stroke={INK} stroke-width="1.2" />
-        <rect x={t.x} y={rowY(t.i % 5)} width="78" height="16" rx="1.5" fill="#fff6dc" stroke={INK} stroke-width="1.6" />
-        <rect x={t.x === 14 ? 14 : 322} y={rowY(t.i % 5)} width="4" height="16" fill={t.color} stroke={INK} stroke-width="1.2" />
+        <circle cx={t.to[0]} cy={t.to[1]} r="2.8" fill={t.color} stroke={INK} stroke-width="0.78" />
+        <rect x={t.x} y={rowY(t.i % 5)} width="78" height="16" rx="1.5" fill="#fff6dc" stroke={INK} stroke-width="1.04" />
+        <rect x={t.x === 14 ? 14 : 322} y={rowY(t.i % 5)} width="4" height="16" fill={t.color} stroke={INK} stroke-width="0.78" />
         <text x={t.x === 14 ? 55 : 285} y={rowY(t.i % 5) + 12.2} text-anchor="middle" class="ws-name" fill={INK}>{t.name}</text>
       </g>
     ))

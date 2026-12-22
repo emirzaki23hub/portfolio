@@ -26,8 +26,8 @@ const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
 <div class="ride-stage" aria-hidden="true" style={`--n:${n}`}>
   <SceneDefs />
   <div class="sky">
-    <div class="stars layer" data-layer="0.03" data-period="900" style={tile("stars")}></div>
-    <div class="moon"></div>
+    <div class="sun"></div>
+    <div class="clouds layer" data-layer="0.03" data-period="1800" style={tile("clouds")}></div>
   </div>
 
   <div class="layer far" data-layer="0.12" data-tile="1600 360" style={tile("skyline")}>

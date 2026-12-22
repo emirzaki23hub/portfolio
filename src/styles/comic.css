@@ -1,133 +1,127 @@
 /* =====================================================================
-   The comic look, shared by the ride and every other page: narration
-   tags, lettering, caption boxes, stickers and buttons, all in the same
-   ink as the rider's speech bubbles. --accent is set per chapter/page.
+   The caption look, shared by the ride and every other page: tags,
+   serif lettering, paper cards, chips and pill buttons, in the warm
+   light of a Jakarta dusk. --accent is set per chapter/page.
    ===================================================================== */
 :root {
-  --paper: #fff6dc;
-  --ink: #0b1020;
+  --paper: #fff4e6;
+  --ink: #2a1730;
+  --card-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 14px 32px -14px rgb(28 10 34 / 0.55), 0 2px 6px -2px rgb(28 10 34 / 0.3);
 }
 .comic { --accent: var(--color-lamp); }
 
-/* ---------- lettering: paper letters, ink outline, hard accent drop ---------- */
+/* ---------- lettering: the soft serif in warm cream, a dusk shadow under it ---------- */
 .lettering {
   color: var(--paper);
-  -webkit-text-stroke: 0.07em var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0.045em 0.05em 0 var(--accent), 0.07em 0.08em 0 var(--ink);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 0 rgb(42 23 48 / 0.35), 0 6px 26px rgb(30 12 40 / 0.55);
 }
+.lettering em { font-style: italic; font-weight: 500; color: var(--accent); }
 
-/* ---------- narration tag: where we are on the ride ---------- */
+/* ---------- tag: where we are on the ride ---------- */
 .cap-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.55em;
-  padding: 0.25em 0.75em 0.25em 0.25em;
-  border: 2.5px solid var(--ink);
-  background: var(--accent);
+  gap: 0.6em;
+  padding: 0.3em 0.85em 0.3em 0.3em;
+  border-radius: 999px;
+  background: rgb(255 244 230 / 0.92);
   color: var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
-  font: 700 0.75rem/1.2 var(--font-mono);
-  letter-spacing: 0.12em;
+  box-shadow: var(--card-shadow);
+  font: 500 0.75rem/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   text-shadow: none;
-  rotate: -1.5deg;
 }
-.cap-tag.is-small { padding-left: 0.75em; rotate: 1deg; }
-.ch-km { padding: 0.3em 0.5em; background: var(--ink); color: var(--paper); }
+.cap-tag.is-small { padding-left: 0.85em; }
+.ch-km { padding: 0.3em 0.6em; border-radius: 999px; background: var(--accent); color: var(--ink); }
 
-/* ---------- caption boxes ---------- */
+/* ---------- caption cards: paper, rounded, a soft evening shadow ---------- */
 .cap {
   display: block;
   width: fit-content;
   max-width: min(100%, 36rem);
-  padding: 0.6em 0.9em;
-  border: 2.5px solid var(--ink);
+  padding: 0.7em 1em;
+  border-radius: 0.9rem;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: var(--card-shadow);
   text-shadow: none;
-  rotate: var(--tilt, 0deg);
 }
-.cap-sub { --tilt: 0.5deg; max-width: min(100%, 40rem); font-weight: 700; font-size: 1.0625rem; line-height: 1.35; }
-.cap-sub.is-lead { font-size: clamp(1.0625rem, 0.9rem + 0.5vw, 1.35rem); font-weight: 600; }
-.cap-body { --tilt: -0.5deg; margin-left: clamp(0.5rem, 2vw, 1.5rem); font-size: 0.9375rem; line-height: 1.55; color: #252b3b; }
-.cap-list { display: grid; justify-items: start; gap: 0.65rem; margin-top: 0.9rem; }
-.cap-list .cap { padding: 0.5em 0.8em; font-size: 0.9375rem; line-height: 1.45; }
-.cap-list .cap:nth-child(odd) { --tilt: -0.6deg; }
-.cap-list .cap:nth-child(even) { --tilt: 0.5deg; margin-left: 0.8rem; }
+.cap-sub { max-width: min(100%, 40rem); font-weight: 600; font-size: 1.0625rem; line-height: 1.4; }
+.cap-sub.is-lead { font-size: clamp(1.0625rem, 0.9rem + 0.5vw, 1.35rem); font-weight: 500; }
+.cap-body { font-size: 0.9375rem; line-height: 1.6; color: #4a3550; }
+.cap-list { display: grid; justify-items: start; gap: 0.55rem; margin-top: 0.9rem; }
+.cap-list .cap { position: relative; padding: 0.55em 0.9em 0.55em 2em; font-size: 0.9375rem; line-height: 1.5; }
+.cap-list .cap::before { content: ""; position: absolute; left: 0.9em; top: 1.05em; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px rgb(42 23 48 / 0.12); }
 
-/* ---------- stickers: stack and skills ---------- */
-.stickers { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* ---------- chips: stack and skills ---------- */
+.stickers { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 :is(.chapter, .comic) .chip {
-  border: 2px solid var(--ink);
+  border: 0;
+  border-radius: 999px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--card-shadow);
+  font-weight: 500;
+  text-shadow: none;
+}
+
+/* ---------- buttons: rounded pills ---------- */
+.cap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.4rem; }
+:is(.chapter, .comic) .btn {
+  border: 1.5px solid rgb(255 244 230 / 0.55);
+  background: rgb(42 23 48 / 0.55);
+  color: var(--paper);
   font-weight: 600;
   text-shadow: none;
-  rotate: var(--r, 0deg);
+  transition: translate 0.2s var(--ease-out-quint), box-shadow 0.2s var(--ease-out-quint), background-color 0.2s, color 0.2s, border-color 0.2s;
 }
-:is(.chapter, .comic) .chip:nth-child(3n + 1) { --r: -1.5deg; }
-:is(.chapter, .comic) .chip:nth-child(3n + 2) { --r: 1.2deg; }
-
-/* ---------- buttons, pressed into the page ---------- */
-.cap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem 1rem; margin-top: 0.4rem; }
-:is(.chapter, .comic) .btn {
-  border: 2.5px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 4px 4px 0 var(--ink);
-  font-weight: 700;
-  text-shadow: none;
-  transition: translate 0.15s var(--ease-out-quint), box-shadow 0.15s var(--ease-out-quint), background-color 0.2s;
-}
-:is(.chapter, .comic) :is(.btn-primary, .btn[aria-pressed="true"]) { background: var(--accent); }
-:is(.chapter, .comic) .btn:hover { border-color: var(--ink); background: #fff; translate: -2px -2px; box-shadow: 6px 6px 0 var(--ink); }
-:is(.chapter, .comic) .btn:active { transform: none; translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+:is(.chapter, .comic) :is(.btn-primary, .btn[aria-pressed="true"]) { border-color: transparent; background: var(--paper); color: var(--ink); box-shadow: var(--card-shadow); }
+:is(.chapter, .comic) .btn:hover { border-color: var(--paper); background: var(--paper); color: var(--ink); translate: 0 -2px; box-shadow: var(--card-shadow), 0 0 0 4px rgb(255 180 94 / 0.35); }
+:is(.chapter, .comic) .btn:active { transform: none; translate: 0 1px; }
 :is(.chapter, .comic) .btn .text-dim { color: inherit; }
 
 .cap-email {
-  --tilt: -0.8deg;
-  font-weight: 800;
-  font-size: clamp(1.05rem, 0.8rem + 1vw, 1.6rem);
+  font-weight: 600;
+  font-size: clamp(1rem, 0.8rem + 0.8vw, 1.5rem);
+  letter-spacing: -0.01em;
   text-decoration: underline;
   text-decoration-color: var(--accent);
-  text-decoration-thickness: 0.14em;
+  text-decoration-thickness: 0.1em;
   text-underline-offset: 0.2em;
   word-break: break-all;
 }
 .cap-email:hover { text-decoration-color: var(--ink); }
 
-/* ---------- one framed panel (the workshop's skills) ---------- */
+/* ---------- one card panel (the workshop's skills) ---------- */
 .cap-panel {
-  border: 2.5px solid var(--ink);
+  border-radius: 1rem;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 5px 5px 0 var(--ink);
-  rotate: 0.4deg;
+  box-shadow: var(--card-shadow);
 }
-.cap-panel > div { display: grid; gap: 0.4rem 0.6rem; padding: clamp(0.3rem, 1svh, 0.7rem) 0.8rem; }
-.cap-panel > div + div { border-top: 2px dashed rgb(11 16 32 / 0.3); }
-.cap-panel dt { padding-top: 0.5em; font: 700 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; text-shadow: none; }
+.cap-panel > div { display: grid; gap: 0.4rem 0.6rem; padding: clamp(0.3rem, 1svh, 0.7rem) 0.9rem; }
+.cap-panel > div + div { border-top: 1px solid rgb(42 23 48 / 0.12); }
+.cap-panel dt { padding-top: 0.5em; font: 500 0.6875rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: none; color: #6a4a62; }
 .cap-panel ul { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.cap-panel .chip { gap: 0.4rem; padding: 0.2rem 0.5rem; background: #fff; box-shadow: 1.5px 1.5px 0 var(--ink); line-height: 1.35; }
+.cap-panel .chip { gap: 0.4rem; padding: 0.2rem 0.55rem; background: #fff; box-shadow: 0 0 0 1px rgb(42 23 48 / 0.12); line-height: 1.35; }
 @media (min-width: 40rem) { .cap-panel > div { grid-template-columns: 7.2rem 1fr; } }
 /* beside the title on a small laptop: packed closer, so all of it fits the reading window */
 @media (min-width: 64rem) and (max-width: 79.99rem) {
   .cap-panel > div { grid-template-columns: 5rem 1fr; padding-inline: 0.6rem; }
   .cap-panel dt { padding-top: 0.15em; letter-spacing: 0.02em; line-height: 1.15; }
   .cap-panel ul { gap: 0.3rem; }
-  .cap-panel .chip { gap: 0.3rem; padding-inline: 0.35rem; letter-spacing: -0.02em; }
+  .cap-panel .chip { gap: 0.3rem; padding-inline: 0.4rem; letter-spacing: -0.02em; }
 }
 
 /* ---------- pop in, one piece after another (--i) ---------- */
 @keyframes cap-pop {
-  0% { opacity: 0; scale: 0.5; }
-  55% { opacity: 1; scale: 1.07; }
-  78% { scale: 0.98; }
-  100% { opacity: 1; scale: 1; }
+  0% { opacity: 0; translate: 0 14px; }
+  35% { opacity: 1; }
+  100% { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pop { transform-origin: 12% 85%; }
