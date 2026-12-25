@@ -30,6 +30,7 @@
  */
 
 import { frameClock, getLenis, scrollToEl, setScrollResolver } from "./smooth";
+import { flowAt, jakartaHour, placeTraffic, travelled } from "./traffic";
 
 type Cleanup = () => void;
 
@@ -77,11 +78,8 @@ export function initRide(): Cleanup {
 
   const chapters = [...root.querySelectorAll<HTMLElement>("[data-chapter]")];
   const kinds = chapters.map((c) => c.dataset.kind ?? "job");
-  const cars = [...root.querySelectorAll<HTMLElement>("[data-car]")].map((el) => ({
-    el,
-    x0: Number(el.dataset.x0 ?? 0),
-    v: Number(el.dataset.v ?? 0.05),
-  }));
+  // as much traffic as Jakarta has at this hour (traffic.ts)
+  const cars = placeTraffic(root, flowAt(jakartaHour()));
   const n = chapters.length;
   const layers: Layer[] = [...root.querySelectorAll<HTMLElement>("[data-layer]")].map((el) => ({
     el,
@@ -108,6 +106,7 @@ export function initRide(): Cleanup {
   const tlLinks = [...(hud?.querySelectorAll<HTMLAnchorElement>("[data-tl-link]") ?? [])];
   const miniCount = hud?.querySelector<HTMLElement>("[data-mini-count]");
   const miniLabel = hud?.querySelector<HTMLElement>("[data-mini-label]");
+  const trip = document.querySelector<HTMLElement>("[data-trip]");
 
   /* ---------- geometry ---------- */
   let rideTop = 0;
@@ -208,6 +207,11 @@ export function initRide(): Cleanup {
   let active = -1;
   let frame = 0;
   let idle = false;
+  // for the trip summary at the end: where the rider stopped, and since when they ride
+  const stoppedAt = new Set<number>();
+  let rideStart = 0;
+  let dist0 = 0; // the odometer when the page opened (a link can land on any stop)
+  let tripTimer = 0;
   let revTimer = 0;
 
   let urlTimer = 0;
@@ -284,6 +288,58 @@ export function initRide(): Cleanup {
     if (p >= 1) turn = null;
   };
 
+  /* ---------- the trip summary, once the rider has ridden off ---------- */
+  const tripText = (sel: string, text: string) => {
+    const el = trip?.querySelector(sel);
+    if (el) el.textContent = text;
+  };
+  const showTrip = (now: number) => {
+    if (!trip) return;
+    stoppedAt.add(n - 1);
+    const secs = rideStart ? Math.max(1, Math.round((now - rideStart) / 1000)) : 0;
+    const time = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
+    const km = ((dist - dist0) * KM_PER_STOP).toFixed(1);
+    const stops = `${stoppedAt.size} of ${n} stops`;
+    tripText("[data-trip-stops]", `${stoppedAt.size} / ${n}`);
+    tripText("[data-trip-km]", `${km} km`);
+    tripText("[data-trip-time]", time);
+    trip.dataset.km = km;
+    clearTimeout(tripTimer);
+    // once the scooter is off the screen
+    tripTimer = window.setTimeout(() => {
+      trip.hidden = false;
+      tripText("[data-trip-status]", `Trip summary: stopped at ${stops}, rode ${km} km in ${time}.`);
+    }, EXIT_MS - 200);
+  };
+  const hideTrip = () => {
+    clearTimeout(tripTimer);
+    if (trip) trip.hidden = true;
+  };
+  const onShare = async (e: Event) => {
+    if ((e.target as Element).closest("[data-trip-close]")) return hideTrip();
+    const btn = (e.target as Element).closest<HTMLButtonElement>("[data-trip-share]");
+    if (!btn || !trip) return;
+    const url = `${location.origin}/`;
+    const text = (trip.dataset.share ?? "").replace("{km}", trip.dataset.km ?? "0");
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: document.title, text, url });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      btn.textContent = "Link copied ✓";
+      tripText("[data-trip-status]", "Link copied.");
+      window.setTimeout(() => (btn.textContent = "Share the ride"), 2200);
+    } catch {
+      btn.textContent = location.host; // could not copy: at least show where to go
+      tripText("[data-trip-status]", `Copy this link: ${url}`);
+    }
+  };
+
   /** x offset that puts the scooter just past the right edge of the screen. */
   const offRight = (f: number) => vw + 24 - (scLeft + restX(f));
 
@@ -298,9 +354,11 @@ export function initRide(): Cleanup {
       gone = true;
       exit = { mode: "leave", t0: now, from: exitX };
       root.classList.add("is-leaving", "is-revving");
+      showTrip(now);
     }
     if (gone && !exit && over < 0.1) {
       gone = false;
+      hideTrip();
       want = facing = -1; // only scrolling back up gets here
       pend = 0;
       heading = Math.PI;
@@ -446,6 +504,8 @@ export function initRide(): Cleanup {
     hud?.classList.toggle("is-hidden", y + vh * 0.5 > rideEnd);
 
     const nowIdle = speed < 2 && !turn;
+    if (!rideStart && !nowIdle) rideStart = now;
+    if (nowIdle && !gone && Math.abs(s - Math.round(s)) < 0.3) stoppedAt.add(Math.round(s));
     if (nowIdle !== idle) {
       // pulling away from the start: BRMM!
       if (idle && !nowIdle && root.dataset.pose === "start" && !reduce) {
@@ -602,7 +662,6 @@ export function initRide(): Cleanup {
   let amb = 0;
   const t0 = clock;
   const sinceLast = frameClock();
-  const SPAN = 4.4; // viewport widths a car travels before it comes round again
   const ambient = (now: number) => {
     amb = requestAnimationFrame(ambient);
     const ms = sinceLast(now);
@@ -611,7 +670,7 @@ export function initRide(): Cleanup {
     if (paused || !onScreen || document.hidden) return;
     const t = (clock - t0) / 1000;
     for (const c of cars) {
-      const x = ((((c.x0 + t * c.v - s) % SPAN) + SPAN) % SPAN) - 0.8;
+      const x = ((((c.x0 + travelled(c, t) - s) % c.span) + c.span) % c.span) - 0.8;
       c.el.style.transform = `translate3d(${(x * vw).toFixed(1)}px,0,0)`;
     }
   };
@@ -657,7 +716,7 @@ export function initRide(): Cleanup {
   }
   pos = scrollY;
   ready = true;
-  s = lastS = dist = stopsAt(pos);
+  s = lastS = dist = dist0 = stopsAt(pos);
   lastRaw = Math.max(0, (pos - rideTop) / seg);
   render();
 
@@ -673,6 +732,7 @@ export function initRide(): Cleanup {
     on(["pointermove"], onMouse);
   }
   motionBtn?.addEventListener("click", onMotion);
+  trip?.addEventListener("click", onShare);
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", onResize, { passive: true });
   root.addEventListener("focusin", onFocus);
@@ -686,6 +746,8 @@ export function initRide(): Cleanup {
     clearTimeout(urlTimer);
     io.disconnect();
     motionBtn?.removeEventListener("click", onMotion);
+    trip?.removeEventListener("click", onShare);
+    hideTrip();
     ro.disconnect();
     cancelAnimationFrame(frame);
     removeEventListener("scroll", onScroll);

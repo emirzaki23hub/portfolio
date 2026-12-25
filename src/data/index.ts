@@ -23,6 +23,27 @@ export interface Project {
   team?: string;
   /** the button text for liveUrl, when it is not the live site (an archived version) */
   liveLabel?: string;
+  /** how the CV (/cv/ and /cv.pdf) tells it, where that differs from the site; false leaves it out */
+  cv?: CvEntry | false;
+}
+
+/**
+ * One entry of the CV. Every field is optional: what is missing comes from the
+ * site's own data (title, description, year, team, tech, liveUrl), so a project
+ * added once is on the site and in the CV.
+ */
+export interface CvEntry {
+  title?: string;
+  /** the line under the title: what it is */
+  context?: string;
+  period?: string;
+  team?: string;
+  /** anything else for that line (who designed it, and so on) */
+  note?: string;
+  bullets?: string[];
+  tech?: string[];
+  /** a link for the title; false for none */
+  url?: string | false;
 }
 
 export interface Skill {
@@ -39,6 +60,9 @@ export interface Experience {
   location: string;
   period: string;
   description: string[];
+  companyUrl?: string;
+  /** the CV's own wording for this job */
+  cv?: { role?: string; location?: string; type?: string; period?: string; bullets?: string[]; tech?: string[] };
 }
 
 export interface Education {
@@ -56,6 +80,7 @@ export const portfolioData = {
     subtitle: "Full-stack developer with a strong front-end foundation: web applications with React, Next.js and TypeScript, and back-end services with Node.js, Python, Go and PHP.",
     location: "Jakarta, Indonesia",
     email: "emirzakimuhammad@gmail.com",
+    phone: "+62 878-8944-5946",
     whatsapp: "https://wa.me/6287889445946",
     github: "https://github.com/emirzaki23hub",
     linkedin: "https://linkedin.com/in/muhammad-emirzaki-a9229721b",
@@ -78,6 +103,13 @@ export const portfolioData = {
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
       team: "4 developers",
+      cv: {
+        context: "Official brand website",
+        period: "October 2024 – June 2025",
+        team: "Team of 4",
+        bullets: ["Migrated the front end from a PHP-based structure to Next.js, integrated with the existing PHP back end.", "Handled maintenance, bug fixing, SEO, and responsive cross-browser UI."],
+        tech: ["Next.js (App Router)", "Mantine", "Framer Motion", "SWR"],
+      },
     },
     {
       id: "owiu-design",
@@ -94,6 +126,14 @@ export const portfolioData = {
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
       team: "4 developers, design by Studio 8585",
+      cv: {
+        title: "OWIU Design & OWIU Goods",
+        context: "Design studio platform and handmade goods store",
+        period: "August 2023 – June 2025",
+        team: "Team of 4",
+        bullets: ["Developed the new OWIU Design website, launched in 2025.", "Unified WordPress content and Shopify commerce through their APIs in one Next.js site.", "Maintained and added features to the OWIU Goods Shopify store, with a focus on SEO and responsiveness."],
+        tech: ["Next.js", "WordPress", "Shopify", "Shopify Hydrogen", "Framer"],
+      },
     },
     {
       id: "inflexion-builds",
@@ -110,6 +150,13 @@ export const portfolioData = {
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
       team: "4 developers",
+      cv: {
+        context: "Company profile for a Los Angeles design-build firm",
+        period: "July 2024 – June 2025",
+        team: "Team of 4",
+        bullets: ["Developed and launched the new website design in 2025."],
+        tech: ["Next.js", "WordPress API", "Framer"],
+      },
     },
     {
       id: "hers-protex",
@@ -124,6 +171,14 @@ export const portfolioData = {
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
       team: "4 developers",
+      cv: {
+        title: "Hersprotex",
+        context: "Women's health and hygiene website",
+        period: "June 2024 – April 2025",
+        team: "Team of 4",
+        bullets: ["Revamped the website with a women-oriented UI and integrated a menstrual cycle calculator."],
+        tech: ["Next.js", "WordPress API", "Framer"],
+      },
     },
     {
       id: "level-7",
@@ -140,6 +195,13 @@ export const portfolioData = {
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
       team: "4 developers, design by 7per8",
+      cv: {
+        context: "Event organiser website",
+        period: "2024",
+        team: "",
+        note: "Design by 7per8",
+        bullets: ["Built the website from the agency's design, with interactive elements that keep the event information clear."],
+      },
     },
     {
       id: "wardah-skin-science-academy",
@@ -156,6 +218,12 @@ export const portfolioData = {
       featured: true,
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
+      cv: {
+        title: "Wardah Skin Science Academy (Volume 1)",
+        context: "Learning and rewards programme for skincare content creators",
+        period: "2024",
+        bullets: ["Built the volume 1 website, where creators learn about skincare, collect points, graduate and compete for rewards."],
+      },
     },
     {
       id: "detik-detik-berkahf",
@@ -169,6 +237,11 @@ export const portfolioData = {
       featured: true,
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
+      cv: {
+        context: "Ramadan campaign microsite for Kahf",
+        period: "2024",
+        bullets: ["Built the campaign microsite as a web app, with daily reasons for visitors to come back during Ramadan."],
+      },
     },
     {
       id: "owiu-goods",
@@ -185,6 +258,7 @@ export const portfolioData = {
       kind: "client",
       builtAt: "PT Multi Bit Group Asia",
       team: "4 developers",
+      cv: false,
     },
     {
       id: "adgi",
@@ -196,6 +270,7 @@ export const portfolioData = {
       liveUrl: "https://www.adgi.or.id/",
       featured: true,
       kind: "side",
+      cv: false,
     },
     {
       id: "umb-pmb",
@@ -207,6 +282,15 @@ export const portfolioData = {
       liveUrl: "https://semercu.mercubuana.ac.id/",
       featured: true,
       kind: "side",
+      cv: {
+        title: "New Student Admission CMS (UMB PMB)",
+        context: "Side project",
+        period: "July 2024 – September 2024",
+        team: "Team of 6",
+        bullets: ["Developed a CMS for a private university's admission data entry, application tracking and applicant communication."],
+        tech: ["Next.js", "Postman"],
+        url: false,
+      },
     },
     {
       id: "petrotekno",
@@ -218,6 +302,15 @@ export const portfolioData = {
       liveUrl: "https://lms.petroteknoapp.com/",
       featured: true,
       kind: "side",
+      cv: {
+        title: "Multi-Tenant Learning Management System (Petrotekno)",
+        context: "Side project",
+        period: "July 2024 – September 2024",
+        team: "Team of 6",
+        bullets: ["Built course management, user roles, content delivery and progress tracking for multiple organizations."],
+        tech: ["Next.js", "Postman"],
+        url: false,
+      },
     },
     {
       id: "solbuss",
@@ -227,6 +320,7 @@ export const portfolioData = {
       category: "Frontend",
       featured: false,
       kind: "side",
+      cv: false,
     },
   ] as Project[],
   skills: [
@@ -268,6 +362,13 @@ export const portfolioData = {
         "Optimizing performance, accessibility, and SEO across web properties.",
         "Implementing animations and interactive elements to increase user engagement.",
       ],
+      cv: {
+        role: "Full-Stack Developer (hired as Front-End Developer)",
+        location: "South Jakarta",
+        type: "Contract",
+        period: "May 2023 – Present",
+        bullets: ["Develop and revamp company and public-facing websites, microsites and landing pages.", "Develop back-end services in Node.js, Python, Go and PHP alongside front-end work.", "Optimize page speed, accessibility and SEO; maintain and enhance existing features.", "Implement animations and interactions to increase user engagement.", "Collaborate with UI/UX and back-end teams to deliver a consistent user experience."],
+      },
     },
     {
       role: "Front-End Engineer",
@@ -279,6 +380,14 @@ export const portfolioData = {
         "Implemented responsive designs and ensured cross-browser compatibility.",
         "Contributed to code reviews and maintained code quality standards.",
       ],
+      companyUrl: "https://www.isellercommerce.com/",
+      cv: {
+        location: "North Jakarta",
+        type: "Full-time",
+        period: "September 2022 – March 2023",
+        bullets: ["Assisted in revamping and maintaining the iSeller e-commerce website, part of a Point-of-Sale platform.", "Developed and maintained standard and custom website templates for the iSeller admin panel."],
+        tech: ["JavaScript", "jQuery", "RivetJS", "SCSS", "ASP.NET"],
+      },
     },
     {
       role: "Front-End Developer (Internship)",
@@ -290,6 +399,14 @@ export const portfolioData = {
         "Developed Android app in React Native for scanner sync features.",
         "Collaborated with the team to deliver features on schedule.",
       ],
+      cv: {
+        role: "Front-End Developer Intern",
+        location: "East Jakarta",
+        type: "Internship",
+        period: "April 2022 – August 2022",
+        bullets: ["Built the web application of a Warehouse Management System with React.js.", "Contributed to the React Native Android app, focusing on scanner synchronization.", "Helped integrate web and mobile data flows and shipped app releases using Fastlane."],
+        tech: ["React.js", "React Native", "Fastlane", "Postman"],
+      },
     },
   ] as Experience[],
   education: [
@@ -300,4 +417,28 @@ export const portfolioData = {
       details: "GPA: 3.46/4.00",
     },
   ] as Education[],
+  /** what only the CV says (src/lib/cv.ts); the rest of it comes from the data above */
+  cv: {
+    headline: "Full-Stack Developer | React · Next.js · TypeScript · Node.js · Python · Go · PHP",
+    summary:
+      "Full-Stack Developer with a strong front-end foundation and professional experience since 2022. Builds web applications with React, Next.js and TypeScript, and back-end services with Node.js, Python, Go and PHP. Has worked on government immigration platforms, an automotive brand website, beauty and lifestyle brand campaigns, e-commerce and Point-of-Sale products, with attention to performance, accessibility, SEO and secure authentication flows.",
+    skills: [
+      { label: "Front-End", items: ["React.js", "Next.js (App Router)", "TypeScript", "JavaScript", "React Native", "Remix", "Tailwind CSS", "SCSS/SASS", "HTML", "CSS", "Mantine", "Ant Design", "Bootstrap", "Framer Motion", "SWR", "Leaflet"] },
+      { label: "Back-End", items: ["Node.js", "Python", "Go (Golang)", "PHP", "REST API"] },
+      { label: "Database & Auth", items: ["PostgreSQL", "OIDC", "SAML", "SSO"] },
+      { label: "Search", items: ["Fuzzy, phonetic (homophone) and synonym matching"] },
+      { label: "CMS & E-Commerce", items: ["WordPress (headless / API)", "Shopify", "Shopify Hydrogen", "Liquid", "Framer"] },
+      { label: "Tools", items: ["Git", "GitLab", "Bitbucket", "Postman", "pgAdmin", "Fastlane", "Azure", "Jira", "Asana", "Trello"] },
+    ],
+    /** projects only in the CV (government and private work), before the site's projects */
+    projects: [
+      { title: "Imigrasi SSO", url: "https://sso.imigrasi.go.id/", context: "Government single sign-on", period: "June 2025 – Present", team: "Team of 4", bullets: ["Customized an open-source foundation to support secure integration with 10+ internal systems via OIDC and SAML.", "Built self-registration and user role update features.", "Refactored critical authentication UI, improving performance, accessibility and cross-browser compatibility."], tech: ["React.js", "Go", "PostgreSQL", "REST API"] },
+      { title: "Imigrasi APOA", url: "https://apoa.imigrasi.go.id/en", context: "Foreigner surveillance and reporting system, Directorate General of Immigration", period: "June 2025 – Present", team: "Team of 4", bullets: ["Optimized front-end performance and refactored UI components on critical user flows.", "Develop and maintain features based on user needs."], tech: ["Next.js (App Router)", "Leaflet", "PHP"] },
+      { title: "Imigrasi SDUWHV", url: "https://sduwhv.imigrasi.go.id/", context: "Indonesian working holiday visa website", period: "September 2024 – Present", team: "Team of 4", bullets: ["Built the front end for high-demand quota registration, including a queuing system.", "Implemented a modern UI from design specifications."], tech: ["Next.js", "WordPress API", "Framer"] },
+      { title: "Multi-Tenant CMS for Immigration Offices", context: "Platform for Indonesian immigration offices, also being productized for other clients", bullets: ["Building a multi-tenant CMS with separate admin and public site apps and a shared Zod block schema.", "Designed for a separate database per client and standalone deployment, to meet security and handover needs."], tech: ["React", "Vite", "TypeScript", "Zod", "Zustand", "shadcn/ui", "dnd-kit"] },
+      { title: "Internal Data Management & Search Platform", context: "Private project", note: "Role: Full-Stack Developer", bullets: ["Developed full-stack CRUD modules for managing records across internal applications.", "Built a search engine with fuzzy, phonetic (homophone) and synonym matching to find records despite spelling variations.", "Improved server-side input validation and front-end build performance."], tech: ["React.js", "Vite", "Ant Design", "Node.js", "Python"] },
+      { title: "Enterprise Business Dashboard", context: "Private project", bullets: ["Developed a business dashboard and strengthened its web security configuration."], tech: ["Next.js (App Router)"] },
+    ] as CvEntry[],
+    certifications: [{ name: "React and React Native Basics", issuer: "Hacktiv8 Indonesia", date: "December 2021" }],
+  },
 };

@@ -24,4 +24,29 @@ const chapters = buildChapters(data);
     <div class="ride-exit" data-ride-exit aria-hidden="true"></div>
   </div>
   <Hud chapters={chapters} />
+  {/* after "Goodbye!": the trip in numbers, filled in by ride.ts */}
+  <section
+    class="trip comic js-only"
+    data-trip
+    data-share={`I rode {km} km across Jakarta through ${data.personalInfo.name}'s portfolio.`}
+    aria-labelledby="trip-h"
+    hidden
+  >
+    <p class="cap-tag is-small"><span class="ch-km">ODO</span><span>Trip summary</span></p>
+    <button type="button" class="trip-close" aria-label="Close the trip summary" data-trip-close>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </button>
+    <h2 id="trip-h" class="trip-title lettering">Thanks for riding along!</h2>
+    <dl class="trip-stats">
+      <div><dt>Stops</dt><dd data-trip-stops></dd></div>
+      <div><dt>Distance</dt><dd data-trip-km></dd></div>
+      <div><dt>Ride time</dt><dd data-trip-time></dd></div>
+    </dl>
+    <div class="cap-actions">
+      <button type="button" class="btn btn-primary" data-trip-share>Share the ride</button>
+      <a class="btn" href={`#${chapters[0].id}`}>Ride again</a>
+      <a class="btn" href="/cv/">See the CV</a>
+    </div>
+    <p class="sr-only" role="status" data-trip-status></p>
+  </section>
 </Layout>

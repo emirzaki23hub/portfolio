@@ -90,6 +90,50 @@
   background-repeat: repeat;
 }
 
+/* ---------- rain: when it rains in Jakarta now (src/scripts/weather.ts sets data-weather) ----------
+   Each .rain layer rides past like the scenery (ride.ts moves it by its period); the
+   streaks fall inside it, one tile along (-1, 4) per loop, so the loop has no seam.
+   Bitmaps moved by transform only: nothing for Safari to repaint. */
+.layer.rain { display: none; top: 0; height: 100%; pointer-events: none; }
+.rain-fall {
+  position: absolute;
+  inset: -960px -240px 0 0;
+  background-size: 240px 240px;
+  background-repeat: repeat;
+  will-change: transform;
+  animation: rain-near 0.72s linear infinite;
+}
+.rain.is-far .rain-fall { inset: -528px -132px 0 0; background-size: 132px 132px; opacity: 0.55; animation-name: rain-far; animation-duration: 1.05s; }
+@keyframes rain-near { to { transform: translate3d(-240px, 960px, 0); } }
+@keyframes rain-far { to { transform: translate3d(-132px, 528px, 0); } }
+html[data-weather="drizzle"] .rain.is-far,
+html:is([data-weather="rain"], [data-weather="storm"]) .layer.rain { display: block; }
+html[data-weather="drizzle"] .rain.is-far .rain-fall { opacity: 0.4; animation-duration: 1.4s; }
+html[data-weather="storm"] .rain.is-near .rain-fall { animation-duration: 0.5s; }
+html[data-weather="storm"] .rain.is-far .rain-fall { opacity: 0.75; animation-duration: 0.78s; }
+@media (prefers-reduced-motion: reduce) { .rain-fall { animation: none !important; } }
+/* the sky clouds over and the sun dims */
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(26 22 52 / 0.6), rgb(48 38 72 / 0.42) 58%, rgb(74 56 86 / 0.22)); opacity: 0; transition: opacity 1.5s; }
+.sun { transition: opacity 1.5s; }
+html[data-weather="drizzle"] .sky::after { opacity: 0.5; }
+html:is([data-weather="rain"], [data-weather="storm"]) .sky::after { opacity: 1; }
+html:is([data-weather="rain"], [data-weather="storm"]) .sun { opacity: 0.3; }
+/* the wet road: the lamps shine in it (same period as the lamps, which carry it) */
+.wet {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--kerb);
+  background-size: var(--period, 640px) 100%;
+  background-position: 22vw top;
+  background-repeat: repeat-x;
+  display: none; /* not even loaded while it is dry */
+}
+html:is([data-weather="drizzle"], [data-weather="rain"], [data-weather="storm"]) .wet { display: block; animation: wet-in 1.5s both; }
+html[data-weather="drizzle"] .wet { opacity: 0.55; }
+@keyframes wet-in { from { opacity: 0; } }
+
 /* ---------- real-world scale ----------
    The scooter svg is 2.47 m wide (Sprint wheelbase 1.34 m = 195 units), so
    --m is one metre in px on the rider's lane. Traffic and roadside things are
@@ -181,9 +225,9 @@
 .screen-frame .stop-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .screen-shots {
   position: absolute;
-  left: 9.333%;
+  left: 16%; /* the screen in Stop.astro: x 48, y 6, 172.8 x 108 of 300 x 140 */
   top: 4.286%;
-  width: 74.667%;
+  width: 57.6%;
   height: 77.14%;
   pointer-events: auto;
 }
@@ -524,7 +568,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 .dossiers { width: 100%; max-width: 34rem; }
 .dossier { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.9rem; align-items: start; padding: 0.6rem 1rem 0.75rem 0.6rem; border-radius: 1rem; background: var(--paper); color: var(--ink); box-shadow: var(--card-shadow); }
 .dossier[hidden] { display: none; }
-.dossier-shot { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.6rem; background: #ead8c8; }
+.dossier-shot { aspect-ratio: 16 / 10; /* the screenshots' own shape: nothing cut */ overflow: hidden; border-radius: 0.6rem; background: #ead8c8; }
 .dossier-shot .shot-title { font-size: 1rem; }
 .dossier-text { display: grid; gap: 0.25rem; min-width: 0; }
 .dossier-blurb { font-size: 0.875rem; line-height: 1.4; color: #5a4258; }
@@ -598,6 +642,51 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   /* tabbed into: everything of that stop is there at once, not still popping in */
   .ride.is-live .chapter:focus-within .pop { animation: none !important; opacity: 1 !important; }
 }
+
+/* ---------- the trip summary, after "Goodbye!" (ride.ts) ---------- */
+.trip {
+  position: fixed;
+  inset: auto 0 6.25rem;
+  z-index: 41;
+  margin-inline: auto;
+  display: grid;
+  gap: 0.8rem;
+  width: min(34rem, calc(100vw - 2 * var(--gutter)));
+  padding: 1rem 1.2rem 1.15rem;
+  border: 1.5px solid rgb(255 244 230 / 0.35);
+  border-radius: 1.25rem;
+  background: rgb(42 23 48 / 0.95);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.75);
+}
+.trip[hidden] { display: none; }
+.trip .cap-tag { justify-self: start; }
+.trip-title { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem); line-height: 1; }
+.trip-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.trip-stats > div { padding: 0.5rem 0.7rem 0.6rem; border-radius: 0.8rem; background: var(--paper); color: var(--ink); }
+.trip-stats dt { font: 500 0.6875rem/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #6a4a62; }
+.trip-stats dd { margin-top: 0.15rem; font: 600 clamp(1rem, 0.85rem + 0.7vw, 1.4rem)/1.15 var(--font-display); }
+.trip .cap-actions { margin: 0; gap: 0.5rem; }
+.trip-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: var(--paper);
+}
+.trip-close::after { content: ""; position: absolute; inset: -6px; } /* 44px to tap */
+.trip-close:hover { background: var(--paper); color: var(--ink); }
+.trip-close svg { width: 0.75rem; height: 0.75rem; }
+@media (max-width: 30rem) {
+  .trip { gap: 0.65rem; padding: 0.9rem 0.9rem 1rem; }
+  .trip .btn { min-height: 2.75rem; padding: 0 1rem; font-size: 0.875rem; }
+}
+/* the scooter has gone: no gauges under the card */
+body:has(.trip:not([hidden])) .hud-right { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) { .trip { animation: cap-pop 0.5s ease-out both; } }
 
 /* ---------- HUD ---------- */
 .hud-motion {

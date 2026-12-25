@@ -6,6 +6,8 @@
 
 import { initRide } from "./ride";
 import { initSmooth } from "./smooth";
+import { initWeather } from "./weather";
+import { initPalette } from "./palette";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -209,7 +211,7 @@ function initFilter(): Cleanup {
 /* ---------------- Lifecycle ---------------- */
 
 document.addEventListener("astro:page-load", () => {
-  cleanups = [initSmooth(), initReveal(), initRevFallback(), initClock(), initCopy(), initMenu(), initFilter(), initRide()];
+  cleanups = [initSmooth(), initReveal(), initRevFallback(), initClock(), initCopy(), initMenu(), initFilter(), initWeather(), initPalette(), initRide()];
 });
 
 document.addEventListener("astro:before-swap", () => {

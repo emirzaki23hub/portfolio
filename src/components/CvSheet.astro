@@ -1,0 +1,77 @@
+---
+/**
+ * The CV on paper: the same document as /cv.pdf (src/lib/cv.ts), set for the
+ * screen and for print. Printing the page prints only this sheet.
+ */
+import type { CvDocument, CvItem } from "@/lib/cv";
+
+interface Props {
+  cv: CvDocument;
+}
+const { cv } = Astro.props;
+const sections = [
+  { id: "cv-experience", title: "Work experience", items: cv.experience },
+  { id: "cv-projects", title: "Selected projects", items: cv.projects },
+];
+---
+
+<article class="cv-sheet" aria-labelledby="cv-name">
+  <header class="cv-top">
+    <h1 id="cv-name" class="cv-name">{cv.author}</h1>
+    <p class="cv-headline">{cv.headline}</p>
+    {
+      cv.contact.map((line) => (
+        <p class="cv-contact">
+          {line.map((s, i) => (
+            <>
+              {i > 0 && <span aria-hidden="true"> | </span>}
+              {s.url ? <a href={s.url}>{s.text}</a> : <span>{s.text}</span>}
+            </>
+          ))}
+        </p>
+      ))
+    }
+  </header>
+
+  <section aria-labelledby="cv-summary">
+    <h2 id="cv-summary">Professional summary</h2>
+    <p>{cv.summary}</p>
+  </section>
+
+  <section aria-labelledby="cv-skills">
+    <h2 id="cv-skills">Technical skills</h2>
+    {cv.skills.map((s) => <p><b>{s.label}:</b> {s.items}</p>)}
+  </section>
+
+  {
+    sections.map((sec) => (
+      <section aria-labelledby={sec.id}>
+        <h2 id={sec.id}>{sec.title}</h2>
+        {sec.items.map((it: CvItem) => (
+          <div class="cv-entry">
+            <h3 class:list={[it.linked && "is-linked"]}>
+              {it.head.map((s) => (s.url ? <a href={s.url}>{s.text}</a> : s.text))}
+            </h3>
+            {it.sub && <p class="cv-sub">{it.sub}</p>}
+            {it.bullets.length > 0 && <ul>{it.bullets.map((b) => <li>{b}</li>)}</ul>}
+            {it.tech && <p class="cv-tech"><b>Tech:</b> {it.tech}</p>}
+          </div>
+        ))}
+      </section>
+    ))
+  }
+
+  <section aria-labelledby="cv-education">
+    <h2 id="cv-education">Education</h2>
+    {cv.education.map((ed) => <p>{ed.map((s) => (s.bold ? <b>{s.text}</b> : s.text))}</p>)}
+  </section>
+
+  {
+    cv.certifications.length > 0 && (
+      <section aria-labelledby="cv-cert">
+        <h2 id="cv-cert">Certification</h2>
+        {cv.certifications.map((c) => <p>{c}</p>)}
+      </section>
+    )
+  }
+</article>
