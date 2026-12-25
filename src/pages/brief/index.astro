@@ -1,0 +1,124 @@
+---
+/**
+ * The quick read: everything a recruiter needs on one screen, from the same
+ * data as the ride and the CV.
+ */
+import Layout from "@/layouts/Layout.astro";
+import NightSky from "@/components/NightSky.astro";
+import CopyEmail from "@/components/CopyEmail.astro";
+import RoadStrip from "@/components/ride/RoadStrip.astro";
+import { getPortfolioData } from "@/lib/strapi";
+import { buildChapters } from "@/lib/ride";
+import { whatsappHref } from "@/lib/site";
+import "@/styles/pages.css";
+import "@/styles/brief.css";
+
+const data = await getPortfolioData();
+const p = data.personalInfo;
+const chapters = buildChapters(data);
+const contact = chapters.find((c) => c.id === "contact");
+const garage = chapters.find((c) => c.sign.type === "garage")?.sign;
+const stack = garage?.type === "garage" ? [
+  { label: "Front end", items: garage.front },
+  { label: "Back end", items: garage.back },
+] : [];
+const jobs = data.experiences.map((e) => ({
+  role: e.role.replace(/\s*\((Internship)\)/i, ", internship"),
+  company: e.company,
+  period: e.period.replace(/\s+–\s+/, "\u00a0–\u00a0"),
+}));
+const edu = data.education[0];
+/** side projects only: the client work is on the work page */
+const side = data.projects.filter((pr) => (pr.kind ?? "side") === "side");
+const work = side.slice(0, 3);
+const clientCount = data.projects.filter((pr) => pr.kind === "client").length;
+---
+
+<Layout
+  title="Quick read | Emirzaki, Full-Stack Developer"
+  image="/og/brief.png"
+  description={`Muhammad Emirzaki in one minute: full-stack developer in Jakarta, currently at ${data.experiences[0].company}. Experience, selected work, stack and contact on one screen.`}
+>
+  <div class="night-page comic brief" style="--accent:#86dcc4">
+    <NightSky />
+    <div class="container-x brief-grid">
+      <header class="brief-head">
+        <p class="cap-tag pop-load" style="--i:0"><span class="ch-km">1 min</span><span>Quick read</span></p>
+        <h1 class="brief-name lettering pop-load" style="--i:1">{p.name}</h1>
+        <p class="cap cap-sub pop-load" style="--i:2">{p.bio}</p>
+      </header>
+
+      <div class="brief-contact pop-load" style="--i:2">
+        <p class="brief-open">
+          <span class="pulse brief-dot" aria-hidden="true"></span>
+          <span>{contact?.sub}</span>
+        </p>
+        <div class="cap-actions">
+          <a class="btn btn-primary" href={whatsappHref(data)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+          <CopyEmail email={p.email} class="btn" />
+          <a class="btn" href="/cv/">CV</a>
+          <a class="btn" href={p.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          <a class="btn" href={p.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        </div>
+      </div>
+
+      <section class="brief-card pop-load" style="--i:3" aria-labelledby="brief-exp">
+        <h2 id="brief-exp" class="brief-label">Experience</h2>
+        <ol class="brief-list">
+          {
+            jobs.map((j) => (
+              <li>
+                <span class="brief-item">{j.role}</span>
+                <span class="brief-meta">{j.company} · {j.period}</span>
+              </li>
+            ))
+          }
+          {
+            edu && (
+              <li>
+                <span class="brief-item">{edu.degree.replace(/^Bachelor's Degree in /, "")}</span>
+                <span class="brief-meta">
+                  {/^Bachelor/.test(edu.degree) && "Bachelor's, "}{edu.institution.replace(/\s*\(UNJ\)/, "")} · {edu.period?.replace(/\s+–\s+/, "\u00a0–\u00a0")}
+                </span>
+              </li>
+            )
+          }
+        </ol>
+      </section>
+
+      <section class="brief-card pop-load" style="--i:4" aria-labelledby="brief-work">
+        <h2 id="brief-work" class="brief-label">Selected side projects</h2>
+        <ul class="brief-list">
+          {
+            work.map((pr) => (
+              <li>
+                <a class="brief-item brief-link" href={`/work/${pr.id}/`}>{pr.title}</a>
+                <span class="brief-meta">{pr.tech.slice(0, 3).join(" · ")}</span>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="brief-more" href="/work/">All {data.projects.length} projects, {clientCount} of them client work →</a>
+      </section>
+
+      <section class="brief-card pop-load" style="--i:5" aria-labelledby="brief-stack">
+        <h2 id="brief-stack" class="brief-label">Stack</h2>
+        {
+          stack.map((g) => (
+            <div class="brief-stack">
+              <h3 class="brief-meta">{g.label}</h3>
+              <ul class="stickers">
+                {g.items.map((t) => (
+                  <li class="chip">{t}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+        <a class="brief-more" href="/">Or take the ride through all of it →</a>
+      </section>
+    </div>
+
+    <RoadStrip pose="wave" bubble="That's me!" />
+  </div>
+</Layout>

@@ -110,18 +110,55 @@ function clouds(seed = 3): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="420" viewBox="0 0 ${W} 420"><defs><filter id="soft" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#soft)">${out}</g></svg>`;
 }
 
+/** Rain, for when it rains in Jakarta (src/scripts/weather.ts): pale streaks
+ * slanting along (-1, 4), the way the layer falls, so the tile repeats without
+ * a seam both ways. Tile: 240 × 240. */
+function rain(seed = 5): string {
+  const r = prng(seed);
+  const S = 240;
+  const [ux, uy] = [-1 / Math.sqrt(17), 4 / Math.sqrt(17)];
+  let out = "";
+  for (let i = 0; i < 30; i++) {
+    const x = r() * S;
+    const y = r() * S;
+    const len = 14 + r() * 18;
+    const attrs = `stroke="#e8eeff" stroke-opacity="${(0.22 + r() * 0.36).toFixed(2)}" stroke-width="${(1 + r() * 0.7).toFixed(1)}" stroke-linecap="round"`;
+    for (const ox of [-S, 0, S])
+      for (const oy of [-S, 0, S]) {
+        const [x0, y0, x1, y1] = [x + ox, y + oy, x + ox + ux * len, y + oy + uy * len];
+        if (Math.max(x0, x1) < -2 || Math.min(x0, x1) > S + 2 || Math.max(y0, y1) < -2 || Math.min(y0, y1) > S + 2) continue;
+        out += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" ${attrs}/>`;
+      }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${out}</svg>`;
+}
+
+/** The wet road: each street lamp shining in the asphalt, a broken streak of
+ * light under its head. Same period as the lamps tile (640 wide, lamp head at
+ * 117), drawn for the road's height. Tile: 640 × 220. */
+function puddles(seed = 9): string {
+  const r = prng(seed);
+  let out = `<ellipse cx="117" cy="26" rx="70" ry="12" fill="#ffd08a" opacity="0.14"/>`;
+  for (let k = 0; k < 15; k++) {
+    const w = 30 - k * 1.1 + r() * 12;
+    const x = 117 - w / 2 + (r() - 0.5) * 8;
+    out += `<rect x="${x.toFixed(1)}" y="${(22 + k * 12.5).toFixed(1)}" width="${w.toFixed(1)}" height="${(3 + r() * 2).toFixed(1)}" rx="2" fill="#ffd08a" opacity="${Math.max(0.05, 0.5 - k * 0.03).toFixed(2)}"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="220" viewBox="0 0 640 220"><defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter></defs><g filter="url(#b)">${out}</g></svg>`;
+}
+
 /** Bitmap pixels per CSS px: sharp on Retina screens up to the tiles' own size. */
 export const TILE_SCALE = 2;
 
-const svgs = { clouds: clouds(), skyline: skyline(), buildings: buildings(), lamps: lamps() };
+const svgs = { clouds: clouds(), skyline: skyline(), buildings: buildings(), lamps: lamps(), rain: rain(), puddles: puddles() };
 
 /** Each tile with its file name, which changes with the drawing so it can be cached for good. */
 export const tiles = Object.entries(svgs).map(([name, svg]) => ({
   name,
   svg,
   /** soft gradients: lossy is far smaller and looks the same; flat colours stay lossless */
-  lossy: name === "clouds",
-  file: `${name}-${createHash("sha256").update(`${TILE_SCALE} ${name === "clouds"} ${svg}`).digest("hex").slice(0, 8)}`,
+  lossy: name === "clouds" || name === "puddles",
+  file: `${name}-${createHash("sha256").update(`${TILE_SCALE} ${name === "clouds" || name === "puddles"} ${svg}`).digest("hex").slice(0, 8)}`,
 }));
 
 /** The tile as a CSS background. Its size in CSS px is set by the stylesheet. */

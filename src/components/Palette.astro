@@ -1,0 +1,118 @@
+---
+/**
+ * Ctrl+K / Cmd+K: jump to any stop, project or page, or copy the email.
+ * A combobox over a listbox (palette.ts). Without JS it never opens.
+ */
+import { getPortfolioData } from "@/lib/strapi";
+import { buildChapters } from "@/lib/ride";
+import { whatsappHref, workOrder } from "@/lib/site";
+import "@/styles/palette.css";
+
+interface Item {
+  label: string;
+  hint?: string;
+  href?: string;
+  copy?: string;
+  external?: boolean;
+  download?: string;
+  /** extra words it is found by */
+  keys?: string;
+}
+
+const data = await getPortfolioData();
+const p = data.personalInfo;
+const stops: Item[] = buildChapters(data).map((c) => ({
+  label: c.tl[1],
+  hint: `${c.kicker.split(" · ")[0]} · ${c.tl[0]}`,
+  href: `/#${c.id}`,
+  keys: `ride stop ${c.heading} ${c.sub ?? ""}`,
+}));
+const work: Item[] = workOrder(data.projects).map((pr) => ({
+  label: pr.title,
+  hint: pr.kind === "client" ? "Client work" : "Side project",
+  href: `/work/${pr.id}/`,
+  keys: `project work ${pr.tech.join(" ")}`,
+}));
+const groups: { name: string; items: Item[] }[] = [
+  { name: "Ride to", items: stops },
+  { name: "Work", items: work },
+  {
+    name: "Pages",
+    items: [
+      { label: "Quick read", hint: "Everything on one screen", href: "/brief/", keys: "summary brief one minute" },
+      { label: "All work", hint: "Every project", href: "/work/", keys: "projects portfolio" },
+      { label: "CV", hint: "Read or print", href: "/cv/", keys: "resume curriculum vitae" },
+      { label: "Download the CV", hint: "PDF", href: "/cv.pdf", download: "CV Muhammad Emirzaki.pdf", keys: "resume pdf" },
+    ],
+  },
+  {
+    name: "Contact",
+    items: [
+      { label: "Copy email", hint: p.email, copy: p.email, keys: "mail contact" },
+      { label: "WhatsApp", hint: p.phone, href: whatsappHref(data), external: true, keys: "chat contact phone" },
+      { label: "LinkedIn", hint: "Profile", href: p.linkedin, external: true, keys: "contact" },
+      { label: "GitHub", hint: "Code", href: p.github, external: true, keys: "code repositories" },
+    ],
+  },
+];
+let no = 0;
+---
+
+<dialog class="palette" aria-label="Go to" data-palette>
+  <div class="pal-box">
+    <div class="pal-field">
+      <svg class="pal-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path d="M10.6 10.6 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      </svg>
+      <input
+        type="text"
+        class="pal-input"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="pal-list"
+        aria-autocomplete="list"
+        aria-label="Go to a stop, project or page"
+        placeholder="Go to a stop, project or page…"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-pal-input
+      />
+      <kbd class="pal-kbd">Esc</kbd>
+    </div>
+    <div id="pal-list" class="pal-list" role="listbox" aria-label="Results" data-pal-list data-lenis-prevent>
+      {
+        groups.map((g, gi) => (
+          <div role="group" aria-labelledby={`pal-g${gi}`} class="pal-group">
+            <div id={`pal-g${gi}`} class="pal-group-name" role="presentation">
+              {g.name}
+            </div>
+            {g.items.map((it) => (
+              <div
+                id={`pal-o${no++}`}
+                role="option"
+                aria-selected="false"
+                class="pal-option"
+                data-href={it.href}
+                data-copy={it.copy}
+                data-external={it.external ? "" : undefined}
+                data-download={it.download}
+                data-keys={it.keys}
+              >
+                <span class="pal-label">{it.label}</span>
+                {it.hint && <span class="pal-hint" data-pal-hint>{it.hint}</span>}
+                <span class="pal-go" aria-hidden="true">
+                  {it.copy ? "⧉" : it.download ? "↓" : it.external ? "↗" : "↵"}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))
+      }
+      <p class="pal-empty" hidden data-pal-empty>Nothing found.</p>
+    </div>
+    <p class="pal-foot" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> to choose <kbd>↵</kbd> to go</p>
+    <p class="sr-only" role="status" data-pal-status></p>
+  </div>
+</dialog>

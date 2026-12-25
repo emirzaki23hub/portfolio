@@ -14,6 +14,7 @@ export const SITE = {
 export const NAV = [
   { href: "/", label: "Ride" },
   { href: "/work/", label: "Work" },
+  { href: "/cv/", label: "CV" },
   { href: "/#contact", label: "Contact" },
 ] as const;
 
@@ -21,6 +22,14 @@ export function isActive(href: string, path: string) {
   if (href === "/") return path === "/";
   if (href.includes("#")) return false;
   return path.startsWith(href);
+}
+
+/**
+ * The order of the work page: side projects first, then client work. Project
+ * numbers (P/01) and previous/next on the case studies follow it everywhere.
+ */
+export function workOrder<T extends { kind?: "client" | "side" }>(projects: T[]): T[] {
+  return [...projects.filter((p) => (p.kind ?? "side") === "side"), ...projects.filter((p) => p.kind === "client")];
 }
 
 export const pad = (n: number) => String(n).padStart(2, "0");

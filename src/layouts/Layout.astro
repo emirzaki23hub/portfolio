@@ -5,6 +5,7 @@ import "@/styles/comic.css";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Curtain from "@/components/Curtain.astro";
+import Palette from "@/components/Palette.astro";
 import { SITE, personJsonLd } from "@/lib/site";
 import { getPortfolioData } from "@/lib/strapi";
 
@@ -123,6 +124,7 @@ const structured = [
       <slot />
     </main>
     {footer && <Footer />}
+    <Palette />
     <script>
       import "@/scripts/app";
     </script>

@@ -1,7 +1,7 @@
 import type { ImageMetadata } from "astro";
 import { slugify, type PortfolioData } from "./strapi";
 import { resolveImage } from "./images";
-import { pad, whatsappHref } from "./site";
+import { pad, whatsappHref, workOrder } from "./site";
 import { MAP_H, MAP_W, cityFile } from "./citymap";
 
 /**
@@ -129,7 +129,7 @@ export function buildChapters(data: PortfolioData): Chapter[] {
       links: [{ label: "All projects", href: "/work/", primary: true }],
       cards: list.map((pr) => ({
         id: pr.id,
-        no: `P/${pad(data.projects.indexOf(pr) + 1)}`,
+        no: `P/${pad(workOrder(data.projects).indexOf(pr) + 1)}`,
         title: pr.title,
         category: pr.year ?? pr.category,
         image: resolveImage(pr.image),

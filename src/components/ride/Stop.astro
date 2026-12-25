@@ -246,18 +246,19 @@ const km = String(k).padStart(2, "0");
       <div class="screen-frame">
         <svg viewBox="0 0 300 140" class="stop-art" aria-hidden="true">
           {/* 40 units = 1 m: a layar tancap, the open-air cinema of Indonesian
-              villages. Bamboo poles 3.45 m, screen 5.6 x 2.6 m from 0.7 m up,
-              plastic stools 45 cm, the projector on a 1 m table. */}
-          <path class="beam" d="M276 96 L250 8 L250 112 Z" fill="#fff1c8" opacity=".16" />
+              villages. Bamboo poles 3.45 m, a 16:10 screen 4.3 x 2.7 m (the
+              screenshots' own shape, so none is cut), plastic stools 45 cm,
+              the projector on a 1 m table. */}
+          <path class="beam" d="M276 96 L221 8 L221 112 Z" fill="#fff1c8" opacity=".16" />
           <g stroke={INK} stroke-width={LINE} stroke-linejoin="round" stroke-linecap="round">
-            <path d="M18 140 L22 2 M262 140 L258 2" stroke="#c9a46a" stroke-width="5" />
-            <path d="M18 140 L22 2 M262 140 L258 2" fill="none" />
-            <path d="M20 40 L19.4 40 M20 80 L18.9 80 M260 40 L260.6 40 M260 80 L261.1 80" stroke="#8f6c3c" stroke-width="3" />
-            <path d="M22 4 L2 140 M258 4 L298 140" stroke="#d9c7a6" stroke-width="1" fill="none" />
-            <rect x="28" y="6" width="224" height="108" fill="#1d1426" />
-            <path d="M40 140 L48 128 L62 128 L70 140 Z M82 140 L90 128 L104 128 L112 140 Z" fill="#d4493a" />
-            <path d="M200 140 L208 128 L222 128 L230 140 Z" fill="#3f78c9" />
-            <path d="M44 132 L66 132 M86 132 L108 132 M204 132 L226 132" stroke-width="1" />
+            <path d="M38 140 L42 2 M231 140 L227 2" stroke="#c9a46a" stroke-width="5" />
+            <path d="M38 140 L42 2 M231 140 L227 2" fill="none" />
+            <path d="M40.9 40 L40.3 40 M39.7 80 L38.6 80 M228.1 40 L228.7 40 M229.3 80 L230.4 80" stroke="#8f6c3c" stroke-width="3" />
+            <path d="M42 4 L22 140 M227 4 L250 140" stroke="#d9c7a6" stroke-width="1" fill="none" />
+            <rect x="48" y="6" width="172.8" height="108" fill="#1d1426" />
+            <path d="M60 140 L68 128 L82 128 L90 140 Z M100 140 L108 128 L122 128 L130 140 Z" fill="#d4493a" />
+            <path d="M170 140 L178 128 L192 128 L200 140 Z" fill="#3f78c9" />
+            <path d="M64 132 L86 132 M104 132 L126 132 M174 132 L196 132" stroke-width="1" />
             <path d="M268 140 L268 104 M290 140 L290 104" stroke="#6a4a62" stroke-width="3" />
             <rect x="262" y="100" width="34" height="5" rx="1.5" fill="#8f6c3c" />
             <rect x="268" y="86" width="22" height="14" rx="3" fill="#3a2140" />
@@ -265,7 +266,7 @@ const km = String(k).padStart(2, "0");
             <circle cx="276" cy="84" r="5" fill="#57365c" />
             <circle cx="286" cy="84" r="5" fill="#57365c" />
           </g>
-          <text x="140" y="124.5" text-anchor="middle" class="svg-mono" fill="#fff4e6" font-size="7.5">LAYAR TANCAP · NOW SHOWING</text>
+          <text x="134.4" y="124.5" text-anchor="middle" class="svg-mono" fill="#fff4e6" font-size="7.5">LAYAR TANCAP · NOW SHOWING</text>
         </svg>
         {/* one project at a time: the one chosen on the city map (Chapters.astro) */}
         <div class="screen-shots" data-shots={c.id}>

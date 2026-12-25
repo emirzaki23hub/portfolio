@@ -77,7 +77,9 @@ const CATEGORY_MAP: Record<string, Project["category"]> = {
 function mapProject(row: any, fallbackById: Map<string, Project>): Project {
   const key = slugify(String(row.slug ?? row.id));
   const fb = fallbackById.get(key);
+  // fields only the local data has (kind, builtAt, team, liveLabel, cv) are kept
   return {
+    ...fb,
     id: key,
     title: row.title ?? fb?.title ?? "",
     description: row.shortDescription || fb?.description,
@@ -99,10 +101,15 @@ function mapProject(row: any, fallbackById: Map<string, Project>): Project {
   };
 }
 
+/** Strapi has no CV wording: the local entry for the same company keeps it. */
 function mapExperience(row: any): Experience {
   const start = formatMonth(row.startDate);
   const end = row.current ? "Present" : formatMonth(row.endDate);
+  const company = String(row.company ?? "").toLowerCase();
+  const local = portfolioData.experiences.find((e) => e.company.toLowerCase() === company);
   return {
+    companyUrl: local?.companyUrl,
+    cv: local?.cv,
     role: row.role ?? "",
     company: row.company ?? "",
     location: row.location ?? "",

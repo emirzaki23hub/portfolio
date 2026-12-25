@@ -3,7 +3,8 @@
  * Jakarta traffic in the far lane, generic and unbranded: a blue gas bajaj,
  * a light-blue angkot and an ojol rider with a delivery box. ride.ts moves
  * them: they overtake while you are parked and stream past when you ride.
- * data-x0 = start position (viewport widths), data-v = speed (viewport widths/s).
+ * data-v = speed (viewport widths/s). How many are out, and where, follows the
+ * hour in Jakarta (src/scripts/traffic.ts).
  *
  * Drawn to real size so they match the scooter: 40 units = 1 m, every viewBox
  * is 100 units (2.5 m) tall with the road at y = 96, and ride.css gives them
@@ -19,7 +20,7 @@ const tire = (cx: number, r: number) =>
 ---
 
 <div class="traffic" aria-hidden="true">
-  <div class="car car-bajaj" data-car data-x0="0.15" data-v="0.09">
+  <div class="car car-bajaj" data-car data-v="0.09">
     <svg viewBox="0 0 122 100">
       <ellipse cx="61" cy="96" rx="54" ry="3" fill="#000" opacity=".35" />
       <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
@@ -57,7 +58,7 @@ const tire = (cx: number, r: number) =>
     </svg>
   </div>
 
-  <div class="car car-angkot" data-car data-x0="1.5" data-v="0.12">
+  <div class="car car-angkot" data-car data-v="0.12">
     <svg viewBox="0 0 184 100">
       <ellipse cx="92" cy="96" rx="86" ry="3.4" fill="#000" opacity=".35" />
       <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
@@ -103,7 +104,7 @@ const tire = (cx: number, r: number) =>
     </svg>
   </div>
 
-  <div class="car car-ojol" data-car data-x0="2.9" data-v="0.16">
+  <div class="car car-ojol" data-car data-v="0.16">
     <svg viewBox="0 0 96 100">
       <ellipse cx="50" cy="96" rx="40" ry="2.6" fill="#000" opacity=".35" />
       <g stroke={INK} stroke-width="1.43" stroke-linejoin="round" stroke-linecap="round">
