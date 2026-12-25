@@ -35,10 +35,15 @@ const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
     <div class="monas monas-repeat"><Monas /></div>
   </div>
   <div class="layer mid" data-layer="0.4" data-tile="1600 420" style={tile("buildings")}></div>
+  {/* rain, when it rains in Jakarta (src/scripts/weather.ts): each layer rides past like
+      the scenery, and its streaks fall inside it */}
+  <div class="layer rain is-far" data-layer="0.45" data-period="132"><div class="rain-fall" style={tile("rain")}></div></div>
 
   <div class="road"></div>
 
-  <div class="layer lamps" data-layer="1" data-tile="640 420" style={tile("lamps")}></div>
+  <div class="layer lamps" data-layer="1" data-tile="640 420" style={tile("lamps")}>
+    <div class="wet" style={tile("puddles")}></div>
+  </div>
 
   <div class="signs" data-signs>
     {
@@ -57,4 +62,6 @@ const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
   <div class="scooter-wrap" data-scooter-wrap>
     <Scooter />
   </div>
+
+  <div class="layer rain is-near" data-layer="0.9" data-period="240"><div class="rain-fall" style={tile("rain")}></div></div>
 </div>

@@ -1,0 +1,51 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import NightSky from "@/components/NightSky.astro";
+import CvSheet from "@/components/CvSheet.astro";
+import RoadStrip from "@/components/ride/RoadStrip.astro";
+import { getPortfolioData } from "@/lib/strapi";
+import { buildCv } from "@/lib/cv";
+import "@/styles/pages.css";
+import "@/styles/cv.css";
+
+const data = await getPortfolioData();
+const cv = buildCv(data);
+const companies = data.experiences.map((e) => e.company);
+const updated = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+---
+
+<Layout
+  title="CV | Emirzaki, Full-Stack Developer"
+  image="/og/cv.png"
+  description={`CV of Muhammad Emirzaki, full-stack developer in Jakarta: work at ${companies.slice(0, -1).join(", ")} and ${companies.at(-1)}, selected projects, skills and education.`}
+>
+  <div class="night-page comic cv-page" style="--accent:#ffb45e">
+    <NightSky />
+    <div class="container-x cv-bar">
+      <p class="cap-tag pop-load" style="--i:0">
+        <span class="ch-km">CV</span>
+        <span>Updated {updated}</span>
+      </p>
+      <p class="cap cap-sub pop-load" style="--i:1">
+        Made from the same data as this site, so it is never behind it.
+      </p>
+      <div class="cap-actions pop-load" style="--i:2">
+        <a class="btn btn-primary" href="/cv.pdf" download="CV Muhammad Emirzaki.pdf">Download PDF</a>
+        <button class="btn js-only" type="button" data-print>Print</button>
+      </div>
+    </div>
+
+    <div class="container-x">
+      <CvSheet cv={cv} />
+    </div>
+
+    <RoadStrip pose="wave" bubble="See you on the road!" />
+  </div>
+</Layout>
+
+<script>
+  // printing the page prints the sheet alone (cv.css)
+  document.addEventListener("click", (e) => {
+    if ((e.target as Element).closest?.("[data-print]")) window.print();
+  });
+</script>

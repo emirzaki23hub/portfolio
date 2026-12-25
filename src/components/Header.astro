@@ -50,13 +50,35 @@ const isActive = (href: string) => active(href, path);
       </ul>
     </nav>
 
-    <div class="flex items-center gap-5">
+    <div class="flex items-center gap-2 sm:gap-3 lg:gap-5">
       <p class="label hidden items-center gap-2 lg:flex">
         <span class="sr-only">Local time in Jakarta:</span>
         <span>JKT</span>
         <time class="tabular-nums text-fg" data-clock>--:--:--</time>
+        <span data-weather-box hidden><span aria-hidden="true">·</span> <span class="sr-only">Weather in Jakarta:</span> <span class="text-fg" data-weather-text></span></span>
       </p>
-      <p class="label hidden items-center gap-2 sm:flex">
+      <a
+        href="/brief/"
+        class:list={["pal-open label", isActive("/brief/") && "!border-lamp !text-lamp"]}
+        aria-current={isActive("/brief/") ? "page" : undefined}
+      >
+        Quick read
+      </a>
+      <button
+        type="button"
+        class="pal-open label js-only"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
+        data-pal-open
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10.6 10.6 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span class="sr-only">Go to</span>
+        <kbd class="hidden lg:inline" data-pal-keys>Ctrl K</kbd>
+      </button>
+      <p class="label hidden items-center gap-2 xl:flex">
         <span class="pulse size-1.5 rounded-full bg-data" aria-hidden="true"></span>
         <span class="text-data">Available</span>
       </p>
@@ -72,7 +94,14 @@ const isActive = (href: string) => active(href, path);
     </div>
   </div>
 
-  <nav id="mobile-nav" aria-label="Mobile" class="border-t border-line md:hidden" hidden data-menu>
+  {/* solid, also over the ride, where the header itself is see-through */}
+  <nav
+    id="mobile-nav"
+    aria-label="Mobile"
+    class="max-h-[calc(100svh-var(--header-h))] overflow-y-auto border-y border-line bg-ink shadow-[0_24px_48px_-16px_rgb(0_0_0/0.7)] md:hidden"
+    hidden
+    data-menu
+  >
     <ul class="container-x flex flex-col py-4">
       {
         NAV.map((item, i) => (

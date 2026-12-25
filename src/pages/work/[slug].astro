@@ -1,6 +1,5 @@
 ---
 import type { GetStaticPaths } from "astro";
-import { getImage } from "astro:assets";
 import Img from "@/components/Img.astro";
 import Layout from "@/layouts/Layout.astro";
 import NightSky from "@/components/NightSky.astro";
@@ -9,11 +8,12 @@ import { getPortfolioData } from "@/lib/strapi";
 import { projectStops } from "@/lib/ride";
 import "@/styles/pages.css";
 import { resolveImage } from "@/lib/images";
-import { SITE, clip, pad } from "@/lib/site";
+import { SITE, clip, pad, workOrder } from "@/lib/site";
 import type { Project } from "@/data";
 
 export const getStaticPaths = (async () => {
-  const { projects } = await getPortfolioData();
+  // the work page's order: side projects, then client work
+  const projects = workOrder((await getPortfolioData()).projects);
   return projects.map((project, i) => ({
     params: { slug: project.id },
     props: {
@@ -72,10 +72,6 @@ const jsonLd = [
     ],
   },
 ];
-// The cover as a social image, made at build time: links keep their preview even when the CMS is down.
-const social = cover
-  ? await getImage({ src: cover, width: 1200, height: 630, fit: "cover", position: "top", format: "jpg" })
-  : undefined;
 const stop = projectStops(data).get(project.id);
 const lead = project.description ?? `${project.title}, a project by ${data.personalInfo.name}.`;
 const metaDescription = clip(lead.length >= 70 || !project.tech.length ? lead : `${lead} Built with ${project.tech.join(", ")}.`, 160);
@@ -85,7 +81,7 @@ const metaDescription = clip(lead.length >= 70 || !project.tech.length ? lead : 
   title={`${project.title}: case study | Emirzaki`}
   description={metaDescription}
   type="article"
-  image={social?.src}
+  image={`/og/${project.id}.png`}
   jsonLd={jsonLd}
 >
   <div class="night-page comic" style="--accent:#ff7ab3">

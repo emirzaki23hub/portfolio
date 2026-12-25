@@ -348,6 +348,27 @@ export interface CityPin {
   y: number;
 }
 
+/**
+ * One project's block on its own, for its social card: the building on a slab
+ * of the map, with the pavement and two street lamps round it. The drawing has
+ * room above it for the tallest building; the card trims what is left empty.
+ */
+export function cityBlock(id: string): string {
+  const rnd = prng(23);
+  const [a, b] = [-0.35, 3.35]; // the block, with its pavement
+  let out = "";
+  out += poly([P(a, b), P(b, b), P(b, b, -SLAB), P(a, b, -SLAB)], "#4a2a4c");
+  out += poly([P(b, b), P(b, a), P(b, a, -SLAB), P(b, b, -SLAB)], "#33193a");
+  out += poly([P(a, b), P(b, b), P(b, b, -2), P(a, b, -2)], "#9a7a88");
+  out += poly([P(b, b), P(b, a), P(b, a, -2), P(b, b, -2)], "#7a5a6c");
+  out += poly([P(a, a), P(b, a), P(b, b), P(a, b)], "#8a6a7a");
+  out += poly([P(0, 0), P(3, 0), P(3, 3), P(0, 3)], "#4d6e5e");
+  out += lamp(a + 0.15, a + 0.15);
+  out += (builders[id] ?? generic)(0, 0, rnd).svg;
+  out += lamp(a + 0.15, b - 0.15) + lamp(b - 0.15, a + 0.15);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${MAP_W}" height="${MAP_H + 60}" viewBox="0 -60 ${MAP_W} ${MAP_H + 60}" shape-rendering="crispEdges">${out}</svg>`;
+}
+
 /** the map's PNG file name (hashed, so a new map is never cached as the old one) and its pins */
 export function cityFile(ids: string[]) {
   const map = cityMap(ids);

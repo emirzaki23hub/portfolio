@@ -5,21 +5,23 @@ import ProjectCard from "@/components/ProjectCard.astro";
 import RoadStrip from "@/components/ride/RoadStrip.astro";
 import { getPortfolioData } from "@/lib/strapi";
 import { projectStops } from "@/lib/ride";
+import { workOrder } from "@/lib/site";
 import "@/styles/pages.css";
 
 const data = await getPortfolioData();
-const { projects } = data;
+const projects = workOrder(data.projects);
 const stops = projectStops(data);
 const kms = [...new Set([...stops.values()].map((s) => s.km.replace("KM ", "")))];
-/** client work first, then side projects: each its own section, as on the ride */
+/** side projects first, then client work: each its own section */
 const groups = [
-  { id: "client-work", title: "Client work", note: "Built at PT Multi Bit Group Asia, as part of its web team.", list: projects.filter((p) => p.kind === "client") },
   { id: "side-projects", title: "Side projects", note: "Built outside the office, with small teams.", list: projects.filter((p) => (p.kind ?? "side") === "side") },
+  { id: "client-work", title: "Client work", note: "Built at PT Multi Bit Group Asia, as part of its web team.", list: projects.filter((p) => p.kind === "client") },
 ].filter((g) => g.list.length);
 ---
 
 <Layout
   title="Work | Emirzaki, Full-Stack Developer"
+  image="/og/work.png"
   description={`Web projects by Muhammad Emirzaki: client work at PT Multi Bit Group Asia, such as ${projects.filter((p) => p.kind === "client").slice(0, 2).map((p) => p.title).join(" and ")}, plus side projects.`}
 >
   <div class="night-page comic" style="--accent:#ff7ab3">
@@ -31,7 +33,7 @@ const groups = [
       </p>
       <h1 class="page-title lettering pop-load" style="--i:1">Work along the road</h1>
       <p class="cap cap-sub is-lead pop-load" style="--i:2">
-        Client work from the office and side projects from outside it, up close: what each one is, what I built and the stack behind it.
+        Side projects from outside the office and client work from it, up close: what each one is, what I built and the stack behind it.
       </p>
     </div>
 
