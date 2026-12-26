@@ -3,7 +3,6 @@ import SceneDefs from "./SceneDefs.astro";
 import Scooter from "./Scooter.astro";
 import Monas from "./Monas.astro";
 import Stop from "./Stop.astro";
-import Traffic from "./Traffic.astro";
 import type { Chapter } from "@/lib/ride";
 import { tile } from "@/lib/scene";
 import { ERA_F, eraPieces } from "@/lib/city";
@@ -96,7 +95,8 @@ const TX = [0.42, 0.3, 0.25, 0.38, 0.44, 0.36, 0.46, 0.4, 0.35, 0.44];
     }
   </div>
 
-  <Traffic />
+  {/* the hour's traffic in the far lane (src/scripts/traffic.ts, src/lib/vehicles.ts) */}
+  <div class="traffic"></div>
 
   <div class="layer lane" data-layer="1" data-period="170"></div>
 

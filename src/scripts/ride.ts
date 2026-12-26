@@ -31,7 +31,7 @@
 
 import { whenQuiet } from "./quiet";
 import { frameClock, getLenis, scrollToEl, setScrollResolver } from "./smooth";
-import { flowAt, jakartaHour, placeTraffic, travelled } from "./traffic";
+import { brakes, flowAt, jakartaHour, layTraffic, sendTraffic, travelled, type Vehicle } from "./traffic";
 import { BAND, SPAN, STATION_W, TRAIN } from "../lib/cityGeo";
 
 type Cleanup = () => void;
@@ -87,8 +87,7 @@ export function initRide(): Cleanup {
 
   const chapters = [...root.querySelectorAll<HTMLElement>("[data-chapter]")];
   const kinds = chapters.map((c) => c.dataset.kind ?? "job");
-  // as much traffic as Jakarta has at this hour (traffic.ts)
-  const cars = placeTraffic(root, flowAt(jakartaHour()));
+  let cars: Vehicle[] = []; // the traffic, once its drawings are here
   const n = chapters.length;
   const layers: Layer[] = [...root.querySelectorAll<HTMLElement>("[data-layer]")].map((el) => ({
     el,
@@ -246,6 +245,7 @@ export function initRide(): Cleanup {
       scW = scooter.offsetWidth;
     }
     measureEra();
+    layTraffic(cars, vw);
     if (!ready || reduce) return;
     pos = rideTop + at * seg;
     lastS = stopsAt(pos);
@@ -349,11 +349,6 @@ export function initRide(): Cleanup {
       if (near) el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
     });
   };
-  const offQuiet = whenQuiet(() => {
-    ahead = 1.5;
-    era?.classList.add("is-ahead");
-    if (!reduce) placeEra();
-  });
 
   /** Where a train is along the line (px from the station) after t seconds of running. */
   const shuttle = (t: number) => {
@@ -365,7 +360,7 @@ export function initRide(): Cleanup {
     u -= run + TRAIN_DWELL; // waiting at the far end, out of sight
     return u < 0 ? lineLen : lineLen - along(u);
   };
-  let cityT = 0; // seconds the trains have run: they wait while motion is paused
+  let cityT = 0; // seconds the trains and the traffic have run: they wait while motion is paused
   const placeTrains = () => {
     if (lineLen <= 0) return;
     trains.forEach((el, i) => {
@@ -561,6 +556,35 @@ export function initRide(): Cleanup {
     }
   };
 
+  // The traffic: it drives on by itself, on a road that moves with the scroll like the stops.
+  const placeCars = () => {
+    for (const c of cars) {
+      const x = ((((c.x0 + travelled(c, cityT) - s) % c.span) + c.span) % c.span) - 0.8;
+      c.el.style.transform = `translate3d(${(x * vw).toFixed(1)}px,0,0)`;
+      const b = brakes(c, cityT);
+      if (b !== c.braking) c.el.classList.toggle("is-braking", (c.braking = b));
+    }
+  };
+
+  // What the first view can do without, once the page has settled: the city further on, and as
+  // much traffic as Jakarta has at this hour (traffic.ts).
+  const offQuiet = reduce
+    ? () => {}
+    : whenQuiet(() => {
+        ahead = 1.5;
+        era?.classList.add("is-ahead");
+        placeEra();
+        sendTraffic(root, flowAt(jakartaHour())).then(
+          (road) => {
+            cars = road;
+            layTraffic(cars, vw);
+            placeCars();
+            root.querySelector(".traffic")?.animate([{ opacity: 0 }, { opacity: 1 }], 500);
+          },
+          () => {}, // offline, or a newer build is live: an empty road
+        );
+      });
+
   let clock = performance.now(); // even frame times (see frameClock), for everything that moves
   const render = () => {
     frame = 0;
@@ -599,6 +623,7 @@ export function initRide(): Cleanup {
       placeSigns();
       placeEra();
       placeTrains();
+      placeCars();
 
       // The header tucks away while you ride on, so the captions get the whole
       // window; it comes back at the start and when you scroll back.
@@ -833,26 +858,23 @@ export function initRide(): Cleanup {
     if (!e.buttons) fingers = false; // a right-click menu swallows the mouseup
   };
 
-  /* ---------- traffic: always moving, even while you read ---------- */
+  /* ---------- trains and traffic: always moving, even while you read ---------- */
   let paused = false;
   let onScreen = true;
   let amb = 0;
-  const t0 = clock;
   const sinceLast = frameClock();
   const ambient = (now: number) => {
     amb = requestAnimationFrame(ambient);
     const ms = sinceLast(now);
     clock += ms;
+    const due = frame !== 0; // render runs in this frame too, after this, and places them with the stops
     drive(now, Math.min(0.05, Math.max(0.001, ms / 1000)));
     // held: Tanding is open over the ride (app.ts), and the game has the frames
     if (paused || !onScreen || document.hidden || document.documentElement.classList.contains("is-held")) return;
     cityT += ms / 1000;
+    if (due) return;
     placeTrains();
-    const t = (clock - t0) / 1000;
-    for (const c of cars) {
-      const x = ((((c.x0 + travelled(c, t) - s) % c.span) + c.span) % c.span) - 0.8;
-      c.el.style.transform = `translate3d(${(x * vw).toFixed(1)}px,0,0)`;
-    }
+    placeCars();
   };
   const io = new IntersectionObserver(([e]) => (onScreen = e.isIntersecting));
   io.observe(root);

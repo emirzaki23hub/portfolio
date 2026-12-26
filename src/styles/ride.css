@@ -343,8 +343,12 @@ html:not(.js) .era-piece:nth-child(n + 3), .ride.is-static .era-piece:nth-child(
 /* ---------- traffic in the far lane ---------- */
 .traffic { position: absolute; inset: 0; pointer-events: none; }
 .car { position: absolute; left: 0; bottom: 12.5%; will-change: transform; }
-/* every car svg is 2.5 m tall (Traffic.astro), the far lane is a little further back */
-.car svg { display: block; width: auto; height: calc(2.5 * var(--m) * 0.92); }
+/* every picture is 2.5 m tall (src/lib/vehicles.ts), the far lane is a little further back */
+.car svg { display: block; width: auto; height: calc(2.5 * var(--m) * 0.92); overflow: visible; }
+.car.is-bike { margin-bottom: calc(-0.12 * var(--m)); } /* on the near side of the lane */
+/* the tail lamps of a car that brakes (traffic.ts) */
+.brake { position: absolute; width: calc(0.8 * var(--m)); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 120 96 / 0.95), rgb(255 68 56 / 0.5) 35%, transparent); opacity: 0; transition: opacity 0.18s; }
+.is-braking > .brake { opacity: 1; }
 html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 
 /* ---------- the rider's poses (set per stop by ride.ts, only while parked) ---------- */
