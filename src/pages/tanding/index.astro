@@ -1,23 +1,20 @@
 ---
 /**
- * Tanding on its own page: the link to share, and the stories without JS. On the
- * ride the bosses have their own stop, and the same game opens in a dialog there
+ * Tanding on its own page: the link to share, and all of it to read without JS. On the ride
+ * the levels have their own stop, and the same game opens in a dialog there
  * (src/pages/index.astro).
  */
 import Layout from "@/layouts/Layout.astro";
 import NightSky from "@/components/NightSky.astro";
 import Tanding from "@/components/Tanding.astro";
-import { getPortfolioData } from "@/lib/strapi";
 import "@/styles/pages.css";
 import "@/styles/tanding.css";
-
-const data = await getPortfolioData();
 ---
 
 <Layout
-  title="Tanding: boss fights from real projects | Emirzaki"
+  title="Tanding: a fighting game in five levels | Emirzaki"
   image="/og/tanding.png"
-  description="A small fighting game: Emir against the hard parts of his real projects, from legacy PHP to a ride stuck at 25 fps in Safari. Win, then read how it went."
+  description="A small fighting game: Emir against five everyday enemies of Jakarta, from the mosquito to Monday. Every win unlocks the next level, and gives something that helps in it."
 >
   <div class="night-page comic tanding" style="--accent:#ff8a5c">
     <NightSky />
@@ -27,11 +24,11 @@ const data = await getPortfolioData();
           <a class="cap-tag" href="/#tanding">← The ride</a>
         </nav>
         <h1 class="page-title lettering">Tanding</h1>
-        <p class="cap cap-sub">Boss fights against the hard parts of real projects. Win the round, then read how it really went.</p>
+        <p class="cap cap-sub">Five everyday enemies of Jakarta, one level at a time. Every win unlocks the next one, and gives you something that helps against it.</p>
         <p class="label js-only" data-ko-count></p>
       </header>
 
-      <Tanding data={data} />
+      <Tanding />
     </div>
   </div>
 </Layout>

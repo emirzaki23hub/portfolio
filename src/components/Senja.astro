@@ -1,0 +1,66 @@
+---
+/**
+ * What lies over the scene while Kejar senja is played (src/scripts/senja.ts): how far the
+ * finish is, how long the sun still stands, and the panels. The game itself moves in the
+ * ride's own scene, below this dialog; its styles (senja.css) come with the game (app.ts).
+ */
+---
+
+<dialog class="senja comic js-only" data-senja data-lenis-prevent aria-label="Kejar senja, the race against the sunset">
+  {/* the whole screen takes the arrow keys, the wheel, swipes and taps */}
+  <div class="sj-play" data-sj-play tabindex="-1" role="group" aria-label="The road. Arrow up and arrow down change lanes, Escape pauses."></div>
+
+  <div class="sj-hud">
+    <p class="sj-pill sj-km"><b>Finish</b> <span data-sj-km>3.0 km</span></p>
+    <div class="sj-pill sj-track" aria-hidden="true">
+      <i class="sj-rail"><i data-sj-fill></i></i>
+      <span class="sj-dot" data-sj-dot>
+        <svg viewBox="0 0 30 24" fill="none"><path d="M5 17.5h11.5l3.2-9.5h3.6" stroke="#6f9be0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 12.5h9" stroke="#fff4e6" stroke-width="3" stroke-linecap="round" /><circle cx="7" cy="19" r="3.4" fill="#1a1322" stroke="#fff4e6" stroke-width="1.6" /><circle cx="23.5" cy="19" r="3.4" fill="#1a1322" stroke="#fff4e6" stroke-width="1.6" /></svg>
+      </span>
+      <svg viewBox="0 0 24 22" class="sj-flag"><path d="M4 21V2" stroke="#d8b36a" stroke-width="2.4" stroke-linecap="round" /><path d="M5.5 2.5h16v11h-16z" fill="#fff4e6" /><path d="M5.5 2.5h4v3.7h-4zM13.5 2.5h4v3.7h-4zM9.5 6.2h4v3.6h-4zM17.5 6.2h4v3.6h-4zM5.5 9.8h4v3.7h-4zM13.5 9.8h4v3.7h-4z" fill="#1a1322" /></svg>
+    </div>
+    <p class="sj-pill sj-sun" data-sj-sun>
+      <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M4 15a9 9 0 0 1 18 0Z" fill="#ffc47a" /><path d="M0 16h26" stroke="#fff4e6" stroke-width="2" /></svg>
+      Sunset <b data-sj-left>0:36</b>
+    </p>
+    <button type="button" class="sj-pause" data-sj-pause aria-label="Pause">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" /></svg>
+    </button>
+  </div>
+
+  <p class="sj-call lettering" data-sj-call aria-hidden="true" hidden></p>
+  <div class="sj-pops" data-sj-pops aria-hidden="true"></div>
+  <p class="sj-hint" data-sj-hint hidden>
+    <span class="sj-keys"><kbd>↑</kbd> <kbd>↓</kbd> to change lanes</span>
+    <span class="sj-touch">Swipe up or down, or tap a lane</span>
+  </p>
+
+  <section class="sj-panel" data-sj-paused aria-labelledby="sj-paused-h" hidden>
+    <h2 id="sj-paused-h" class="trip-title lettering">Paused</h2>
+    <p class="trip-note"><b>↑ ↓</b>, the wheel or a swipe changes lanes. A tight gap gives you 3 more seconds of sun, and a bumper sends you back to the lights.</p>
+    <div class="cap-actions">
+      <button type="button" class="btn btn-primary" data-sj-resume>Ride on</button>
+      <button type="button" class="btn" data-sj-again>Start over</button>
+      <button type="button" class="btn" data-sj-leave>Leave</button>
+    </div>
+  </section>
+
+  <section class="sj-panel" data-sj-result aria-labelledby="sj-result-h" hidden>
+    <p class="cap-tag"><span class="ch-km" data-sj-rank></span><span>Kejar senja</span></p>
+    <h2 id="sj-result-h" class="trip-title lettering" data-sj-title></h2>
+    <p class="trip-note" data-sj-note></p>
+    <dl class="trip-stats" data-sj-figures>
+      <div><dt></dt><dd></dd></div>
+      <div><dt></dt><dd></dd></div>
+      <div><dt></dt><dd></dd></div>
+    </dl>
+    <div class="cap-actions">
+      <button type="button" class="btn btn-primary" data-sj-again>Retry</button>
+      <button type="button" class="btn" data-sj-share>Share</button>
+      <button type="button" class="btn" data-sj-leave>Back to the ride</button>
+    </div>
+  </section>
+
+  <div class="sj-dip" data-sj-dip></div>
+  <p class="sr-only" role="status" data-sj-status></p>
+</dialog>

@@ -139,7 +139,7 @@ export function initPalette(): () => void {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (dlg.open) close();
-      else open();
+      else if (!document.querySelector("dialog[open]")) open(); // not over a game
     }
   };
   // the backdrop is the dialog itself: the box inside fills the rest

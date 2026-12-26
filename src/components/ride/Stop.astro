@@ -3,8 +3,8 @@
  * One roadside set piece per stop, so every chapter of the ride has its own
  * place: a nasi goreng cart at the start, the campus gate, one building per
  * job (warehouse, shop, office tower), an open-air cinema screen and a bus
- * shelter for the projects, the workshop, a kampung stage for the boss fights
- * and the parking. Flat fills in dusk colours with a thin plum line, one light
+ * shelter for the projects, the workshop, a kampung stage for Tanding,
+ * the parking, and the traffic lights where Kejar senja starts. Flat fills in dusk colours with a thin plum line, one light
  * and one shadow shape.
  *
  * Nothing but the office tower is taller than 3.45 m: that is the room between
@@ -34,6 +34,14 @@ const isBit = /multi\s*bit|bit\s*group/i.test(title);
 const BIT_LETTERS =
   "M21.735 30.658c1.389-2.075 2.742-3.112 4.059-3.112.926 0 1.634.379 2.125 1.137.49.758.745 1.642.734 2.544 0 1.253-.34 2.703-1.019 4.352a10.13 10.13 0 0 1-3.104 4.13c-1.389 1.107-2.685 1.66-3.889 1.66-.833 0-1.531-.255-2.093-.765-.561-.509-.843-1.196-.845-2.062 0-.555.227-1.582.68-3.08l3.842-12.655c.295-.958.442-1.522.443-1.69 0-.242-.07-.417-.209-.521-.139-.105-.486-.159-1.041-.159h-.505l.19-.663c1.674-.043 2.912-.232 3.712-.569h.397l-3.477 11.453Zm-2.357 8.53c0 .485.113.85.34 1.098.225.248.56.371 1.002.371 1.517 0 2.918-1.296 4.202-3.89 1.285-2.592 1.927-4.688 1.928-6.287 0-.63-.124-1.136-.371-1.516-.248-.38-.583-.569-1.003-.569-.685 0-1.478.486-2.378 1.459-.901.972-1.746 2.586-2.535 4.842-.79 2.257-1.185 3.755-1.185 4.492ZM35.776 37.465h.758a9.871 9.871 0 0 1-1.934 2.717c-.796.79-1.562 1.185-2.3 1.185a1.844 1.844 0 0 1-1.302-.529c-.373-.352-.56-.871-.56-1.556 0-.558.295-1.627.884-3.207l1.817-4.821c.42-1.127.63-1.811.631-2.054 0-.208-.05-.368-.15-.474-.1-.105-.25-.158-.45-.158-.41 0-.897.319-1.458.956-.56.638-.96 1.214-1.196 1.73h-.758c.578-1.148 1.239-2.053 1.982-2.717.743-.664 1.436-.996 2.077-.996.495 0 .9.169 1.217.506.317.337.475.78.474 1.331 0 .556-.279 1.578-.837 3.065l-1.517 4.107c-.558 1.485-.838 2.417-.838 2.796 0 .306.061.535.182.687.122.153.298.23.53.23.779-.001 1.695-.934 2.748-2.798Zm-1.168-16.887a1.375 1.375 0 0 1 2.748 0 1.35 1.35 0 0 1-.403.98 1.313 1.313 0 0 1-.972.41 1.292 1.292 0 0 1-.98-.417 1.372 1.372 0 0 1-.393-.973ZM44.794 27.991l-.222.695h-2.369L40.12 35.59c-.695 2.263-1.042 3.58-1.042 3.949 0 .252.055.444.166.576.111.132.27.198.482.198.38 0 .874-.359 1.485-1.075.61-.716 1.157-1.617 1.64-2.704h.695c-.643 1.569-1.378 2.767-2.205 3.595-.826.827-1.582 1.24-2.267 1.24-.537 0-.965-.19-1.287-.57-.321-.379-.482-.858-.482-1.437 0-.495.326-1.811.98-3.95l2.038-6.726h-2.18l.222-.695h2.164l1.453-4.792h1.896l-1.454 4.792h2.37Z";
 const km = String(k).padStart(2, "0");
+/** the zebra crossing before the lights: ten bars from the far kerb to the near one, wider as they come nearer */
+const ZEBRA = Array.from({ length: 10 }, (_, i) => {
+  const y = (t: number) => 100 * t ** 1.16; // depth
+  const [a, b] = [y(i / 10), y((i + 0.55) / 10)];
+  const l = (v: number) => (20 + 0.3 * v).toFixed(1);
+  const r = (v: number) => (100 + 0.6 * v).toFixed(1);
+  return `M${l(a)} ${a.toFixed(1)} L${r(a)} ${a.toFixed(1)} L${r(b)} ${b.toFixed(1)} L${l(b)} ${b.toFixed(1)} Z`;
+}).join(" ");
 ---
 
 {
@@ -326,9 +334,9 @@ const km = String(k).padStart(2, "0");
 }
 
 {
-  c.kind === "panggung" && c.bosses && (
+  c.kind === "panggung" && c.levels && (
     <div class="stop stop-panggung">
-      <Panggung bosses={c.bosses} />
+      <Panggung levels={c.levels} />
     </div>
   )
 }
@@ -370,6 +378,46 @@ const km = String(k).padStart(2, "0");
         <use href="#mini-vespa" x="256" y="70" width="102" height="70" style="color:#e7e4dc" />
       </svg>
     </div>
+  )
+}
+
+{
+  c.kind === "senja" && (
+    <>
+      {/* the crossing and the line to wait behind, over all three lanes: ride.css puts it on the road */}
+      <svg viewBox="0 0 160 100" preserveAspectRatio="none" class="zebra" aria-hidden="true">
+        <path d="M4 0 L10 0 L37 100 L29 100 Z" fill="#f3e6d8" opacity=".5" />
+        <path d={ZEBRA} fill="#f3e6d8" opacity=".42" />
+      </svg>
+      {/* green; the game turns it red and counts down on it (senja.ts) */}
+      <div class="stop stop-lights" data-lights="go">
+        <svg viewBox="0 0 226 138" class="stop-art" aria-hidden="true">
+          <g stroke={INK} stroke-width={LINE} stroke-linejoin="round" stroke-linecap="round">
+            <path d="M24 64 L30 64 L30 134 L24 134 Z" fill="#8a7a88" />
+            <path d="M24 104 L30 104 L30 111 L24 111 Z M24 118 L30 118 L30 125 L24 125 Z" fill="#ffc233" />
+            <path d="M18 133 L36 133 L36 138 L18 138 Z" fill="#6a5a68" />
+            <rect x="13" y="3" width="28" height="62" rx="4" fill="#17131f" />
+            <rect x="15.4" y="5.4" width="23.2" height="57.2" rx="2.6" fill="none" stroke="#fff4e6" stroke-width="1.1" opacity=".75" />
+            <rect x="41" y="5" width="30" height="21" rx="3" fill="#17131f" />
+          </g>
+          <circle class="lights-glow" cx="27" cy="16.5" r="24" fill="url(#glow-stop)" style="--on:var(--stop)" />
+          <circle class="lights-glow" cx="27" cy="52" r="24" fill="url(#glow-go)" style="--on:var(--go)" />
+          <circle class="lights-lamp" cx="27" cy="16.5" r="7.4" fill="#ff4a3a" style="--on:var(--stop)" />
+          <circle class="lights-lamp" cx="27" cy="34.2" r="7.4" fill="#ffc233" style="--on:0" />
+          <circle class="lights-lamp" cx="27" cy="52" r="7.4" fill="#4fe39a" style="--on:var(--go)" />
+          <path d="M19.4 12 Q27 6.4 34.6 12 M19.4 29.8 Q27 24.2 34.6 29.8 M19.4 47.6 Q27 42 34.6 47.6" fill="none" stroke="#2c2436" stroke-width="2.6" />
+          <text x="56" y="21.6" text-anchor="middle" class="svg-mono lights-count" fill="#ff6a55" font-size="17" data-lights-count></text>
+          <g stroke={INK} stroke-width={LINE} stroke-linejoin="round">
+            <path d="M101 66 L106 66 L106 138 L101 138 Z M190 66 L195 66 L195 138 L190 138 Z" fill="#8a7a88" />
+            <rect x="82" y="9" width="132" height="58" rx="5" fill="#0f7a4d" />
+            <rect x="86" y="13" width="124" height="50" rx="3" fill="none" stroke="#fff" stroke-width="1.8" />
+          </g>
+          <path d="M103 55 L103 25 M94.6 33 L103 23.6 L111.4 33" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+          <text x="162" y="38.6" text-anchor="middle" class="svg-sign" fill="#fff" font-size="21.5">FINISH</text>
+          <text x="162" y="55.4" text-anchor="middle" class="svg-mono" fill="#fff" font-size="13">3 KM</text>
+        </svg>
+      </div>
+    </>
   )
 }
 

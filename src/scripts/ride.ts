@@ -25,11 +25,15 @@
  *    Safari and gets in the way of a finger,
  *  - when nothing moves (paused, or a finger holds the page) the engine idles,
  *  - the URL follows the ride (/#bengkel), so a reload, a shared link or Back
- *    from a case study comes back to the same stop.
+ *    from a case study comes back to the same stop,
+ *  - the game at the last stop is played in the same scene: it borrows it
+ *    (borrowStage), moves the world and the rider itself, and gives them back.
  * No JS / reduced motion: CSS shows the chapters as a normal page instead.
  */
 
 import { whenQuiet } from "./quiet";
+import { leftThisVisit, seconds, sunsetWords } from "./senjaTime";
+import { share } from "./share";
 import { frameClock, getLenis, scrollToEl, setScrollResolver } from "./smooth";
 import { brakes, flowAt, jakartaHour, layTraffic, sendTraffic, travelled, type Vehicle } from "./traffic";
 import { BAND, SPAN, STATION_W, TRAIN } from "../lib/cityGeo";
@@ -39,11 +43,12 @@ type Cleanup = () => void;
 const KM_PER_STOP = 1.7;
 
 /** What the rider does while parked at each kind of stop (see Scooter.astro). */
-const POSE: Record<string, string> = { intro: "start", edu: "grad", job: "ride", projects: "point", garage: "wrench", panggung: "fist", park: "wave" };
+const POSE: Record<string, string> = { intro: "start", edu: "grad", job: "ride", projects: "point", garage: "wrench", panggung: "fist", park: "wave", senja: "start" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const TURN_MS = 1900;
 const WHEEL_R = 32; // in the scooter's 360-wide viewBox (Scooter.astro)
+const SCOOTER_M = 2.474; // which is this wide, m
 /** Below this |cos(heading)| the front view replaces the side view (about 66°,
  * where the squashed side view is as wide as the front view). */
 const FRONT_COS = 0.41;
@@ -68,6 +73,36 @@ const LIGHT_MS = 900;
 const LIT_KEY = "ez-lit";
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** Who has the scene on loan. */
+export interface Guest {
+  /** every frame; says whether the world goes on (the trains wait while a game is paused) */
+  frame(ms: number): boolean;
+  /** the window has another size */
+  resize(): void;
+}
+/** The scene, on loan to the game at the last stop (senja.ts). */
+export interface Stage {
+  root: HTMLElement;
+  /** everything in the scene, the road included, in one box as large as the screen */
+  world: HTMLElement;
+  rider: HTMLElement;
+  /** where the rider stands as the game takes over: px from his place at a stop */
+  riderX: number;
+  /** how far it still is to the stop, px on the pavement */
+  left: number;
+  /** the world goes by: px on the pavement */
+  move(px: number): void;
+  /** back to the stop, for another go */
+  rewind(): void;
+  /** the wheels turn: metres of road */
+  roll(metres: number): void;
+  /** the scene goes back to the ride, which stands at the stop */
+  give(): void;
+}
+let lend: ((guest: Guest) => Promise<Stage>) | null = null;
+/** The scene for a game; the ride stands still until it gives it back. */
+export const borrowStage = (guest: Guest): Promise<Stage> => (lend ? lend(guest) : Promise.reject(new Error("no ride here")));
 
 interface Layer {
   el: HTMLElement;
@@ -148,6 +183,9 @@ export function initRide(): Cleanup {
   let lineFrom = 0; // the trains wait here at the station, and turn back lineLen px further on
   let lineLen = 0;
   let prof = { acc: 0, ta: 0, vt: 0, run: 0, cycle: 1 };
+  // the grown city (the last pieces) over and over, for the game: from this piece on, and how long it is
+  const grown = Math.max(0, pieces.findIndex((p) => p.dataset.era === "grown"));
+  let loop = 1;
 
   /**
    * Lay out the city row for this size: rails stand on their piers, whatever the
@@ -194,6 +232,8 @@ export function initRide(): Cleanup {
         r.style.backgroundPositionX = px(-(((a % span) + span) % span));
       }
     });
+    // to the pier, so that the rails meet
+    loop = Math.max(vw, edge(pieces.length * eraP) - edge(grown * eraP));
     era.classList.add("is-laid");
     // what each piece's drawings cover, to leave out the pieces off the screen (one layout, read after all the writes)
     pieceExt = pieces.map((el) => {
@@ -246,6 +286,7 @@ export function initRide(): Cleanup {
     }
     measureEra();
     layTraffic(cars, vw);
+    if (guest) return guest.resize();
     if (!ready || reduce) return;
     pos = rideTop + at * seg;
     lastS = stopsAt(pos);
@@ -270,6 +311,8 @@ export function initRide(): Cleanup {
 
   /* ---------- state ---------- */
   let s = 0;
+  let at = 0; // where the scene is: at s, and further on while a game has it
+  let guest: Guest | null = null;
   let lastS = 0;
   let lastRaw = 0; // unclamped position in stops, for the scroll direction
   let lastT = performance.now();
@@ -328,7 +371,7 @@ export function initRide(): Cleanup {
   // the U-turn (the scooter swaps sides instead, so the stop stays in front).
   const placeSigns = () => {
     signs.forEach((el, k) => {
-      const u = k - s; // where the stop really is, in stops from the rider
+      const u = k - at; // where the stop really is, in stops from the rider
       const visible = u > -signX - 0.9 && u < 1.05 - signX;
       el.style.visibility = visible ? "" : "hidden";
       el.classList.toggle("is-here", Math.abs(u) < 0.45);
@@ -340,8 +383,10 @@ export function initRide(): Cleanup {
   let ahead = 0; // how far off the screen a piece's drawings load, in screens: none until the page has settled
   const placeEra = () => {
     pieces.forEach((el, k) => {
-      const x = (eraX + (k - s) * eraF) * vw;
+      let x = (eraX + (k - at) * eraF) * vw;
       const [lo, hi] = pieceExt[k] ?? [0, eraP];
+      // past the last stop the grown city goes on and on: a piece that has gone by comes again
+      if (at > s && k >= grown && x + hi < -8) x += Math.ceil((-8 - hi - x) / loop) * loop;
       const on = (by: number) => x + hi > -8 - by && x + lo < vw + 8 + by;
       if (on(ahead * vw)) el.classList.add("is-near");
       const near = on(0);
@@ -361,10 +406,19 @@ export function initRide(): Cleanup {
     return u < 0 ? lineLen : lineLen - along(u);
   };
   let cityT = 0; // seconds the trains and the traffic have run: they wait while motion is paused
+  /** a game has the scene: the trains keep the way they were going, on the line that goes on and on */
+  let through: { from: number; v: number }[] | null = null;
+  let throughT = 0;
+  const trainAt = (i: number) => shuttle(cityT + (i * prof.cycle) / trains.length); // spread out over the timetable
   const placeTrains = () => {
     if (lineLen <= 0) return;
     trains.forEach((el, i) => {
-      const x = eraX * vw + lineFrom + shuttle(cityT + (i * prof.cycle) / trains.length) - s * eraP; // spread out over the timetable
+      let x = eraX * vw + lineFrom - at * eraP;
+      if (through) {
+        const w = TRAIN.w * unit + 8;
+        x += through[i].from + through[i].v * (cityT - throughT);
+        x = ((((x + w) % loop) + loop) % loop) - w;
+      } else x += trainAt(i);
       const on = x > -TRAIN.w * unit && x < vw;
       el.style.visibility = on ? "visible" : "hidden";
       if (on) el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
@@ -465,9 +519,10 @@ export function initRide(): Cleanup {
     tripText("[data-trip-lit]", `${lit.size} / ${n}`);
     tripText("[data-trip-km]", `${km} km`);
     tripText("[data-trip-time]", time);
+    const left = leftThisVisit(); // at the finish of Kejar senja, if they got there in this visit (senja.ts)
     tripText(
       "[data-trip-note]",
-      dark ? `${dark} building${dark > 1 ? "s" : ""} still dark. Ride again and stop there for a moment.` : "Every building is lit. Thanks for reading it all!",
+      (left === null ? "" : `You finished Kejar senja ${sunsetWords(left)}. `) + (dark ? `${dark} building${dark > 1 ? "s" : ""} still dark. Ride again and stop there for a moment.` : "Every building is lit. Thanks for reading it all!"),
     );
     trip.dataset.km = km;
     trip.dataset.lit = String(lit.size);
@@ -482,32 +537,17 @@ export function initRide(): Cleanup {
     clearTimeout(tripTimer);
     if (trip) trip.hidden = true;
   };
-  const onShare = async (e: Event) => {
+  const onShare = (e: Event) => {
     if ((e.target as Element).closest("[data-trip-close]")) return hideTrip();
     const btn = (e.target as Element).closest<HTMLButtonElement>("[data-trip-share]");
     if (!btn || !trip) return;
-    const url = `${location.origin}/`;
+    const left = leftThisVisit();
     const text = (trip.dataset.share ?? "")
       .replace("{km}", trip.dataset.km ?? "0")
       .replace("{lit}", trip.dataset.lit ?? "0")
-      .replace("{n}", String(n));
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: document.title, text, url });
-        return;
-      } catch (err) {
-        if ((err as Error).name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      btn.textContent = "Link copied ✓";
-      tripText("[data-trip-status]", "Link copied.");
-      window.setTimeout(() => (btn.textContent = "Share the ride"), 2200);
-    } catch {
-      btn.textContent = location.host; // could not copy: at least show where to go
-      tripText("[data-trip-status]", `Copy this link: ${url}`);
-    }
+      .replace("{n}", String(n))
+      .replace("{sun}", left === null ? "" : `, then ${left < 0 ? "lost to" : "beat"} the sunset by ${seconds(left)}`);
+    share(btn, text, `${location.origin}/`, (t) => tripText("[data-trip-status]", t));
   };
 
   /** x offset that puts the scooter just past the right edge of the screen. */
@@ -559,7 +599,7 @@ export function initRide(): Cleanup {
   // The traffic: it drives on by itself, on a road that moves with the scroll like the stops.
   const placeCars = () => {
     for (const c of cars) {
-      const x = ((((c.x0 + travelled(c, cityT) - s) % c.span) + c.span) % c.span) - 0.8;
+      const x = ((((c.x0 + travelled(c, cityT) - at) % c.span) + c.span) % c.span) - 0.8;
       c.el.style.transform = `translate3d(${(x * vw).toFixed(1)}px,0,0)`;
       const b = brakes(c, cityT);
       if (b !== c.braking) c.el.classList.toggle("is-braking", (c.braking = b));
@@ -585,12 +625,26 @@ export function initRide(): Cleanup {
         );
       });
 
+  // the scenery moves with the real direction (the scooter has turned round)
+  const placeLayers = () => {
+    const far = at * vw;
+    for (const l of layers) {
+      const x = l.period ? (((far * l.factor) % l.period) + l.period) % l.period : 0;
+      l.el.style.transform = `translate3d(${(-x).toFixed(1)}px,0,0)`;
+    }
+  };
+  const turnWheels = () => {
+    const deg = ((((dist * vw + pathPx) / (scW * (WHEEL_R / 360))) * 180) / Math.PI) % 360;
+    wheels.forEach((w) => (w.style.transform = `rotate(${deg.toFixed(1)}deg)`));
+  };
+
   let clock = performance.now(); // even frame times (see frameClock), for everything that moves
   const render = () => {
     frame = 0;
+    if (guest) return;
     const now = reduce ? performance.now() : clock;
     const y = reduce ? scrollY : pos;
-    s = stopsAt(y);
+    s = at = stopsAt(y);
     const ds = s - lastS;
     const dt = Math.max(16, now - lastT);
     lastS = s;
@@ -634,22 +688,14 @@ export function initRide(): Cleanup {
         root.classList.toggle("is-tucked", tuck);
       }
 
-      // scenery moves with the real direction (the scooter has turned round)
-      const far = s * vw;
-      for (const l of layers) {
-        const x = l.period ? (((far * l.factor) % l.period) + l.period) % l.period : 0;
-        l.el.style.transform = `translate3d(${(-x).toFixed(1)}px,0,0)`;
-      }
+      placeLayers();
       if (scooter) {
         const x = scX + exitX;
         pathPx += Math.hypot(x - lastScX, scZ - lastScZ);
         lastScX = x;
         lastScZ = scZ;
-        const px = dist * vw + pathPx;
-        const wheelR = scW * (WHEEL_R / 360);
-        const deg = (((px / wheelR) * 180) / Math.PI) % 360;
-        wheels.forEach((w) => (w.style.transform = `rotate(${deg.toFixed(1)}deg)`));
-        const bob = Math.sin(px / 38) * Math.min(1, speed / 30 + (turn ? 1 : 0)) * 1.5;
+        turnWheels();
+        const bob = Math.sin((dist * vw + pathPx) / 38) * Math.min(1, speed / 30 + (turn ? 1 : 0)) * 1.5;
         const grow = 1 + 0.1 * (scZ / Math.max(1, Math.min(28, vh * 0.03)));
         // side view squashes toward edge-on and mirrors; near head-on the front view takes over
         const c = Math.cos(heading);
@@ -721,6 +767,7 @@ export function initRide(): Cleanup {
 
     if (speed > 0.3 || Math.abs(headNow - (tucked ? 0 : headH)) > 0.3 || turn || exit || (want !== facing && !gone)) frame = requestAnimationFrame(render);
     else speed = 0;
+    if (!turn && facing > 0) facesOn?.();
   };
 
   const schedule = () => {
@@ -737,7 +784,9 @@ export function initRide(): Cleanup {
   // Hash links / prev-next land level with a stop's sign, not on the slide element.
   setScrollResolver((el) => {
     const k = chapters.indexOf(el);
-    return k >= 0 && !reduce ? stopY(k) : null;
+    if (k < 0 || reduce) return null;
+    onJump(); // before the scroll that comes now: after it, this would cancel it
+    return stopY(k);
   });
 
   const step = (e: Event) => {
@@ -753,7 +802,6 @@ export function initRide(): Cleanup {
     if (reduce || !el.matches("a:focus-visible, button:focus-visible")) return;
     const k = chapters.findIndex((c) => c.contains(el));
     if (k < 0 || Math.abs(s - k) < 0.02) return;
-    onJump();
     scrollToEl(chapters[k]);
   };
 
@@ -830,6 +878,7 @@ export function initRide(): Cleanup {
   // Every input starts from where the ride is now.
   const onScrollInput = (e: WheelEvent) => {
     landed = -1;
+    if (guest) return;
     const ahead = (getLenis()?.targetScroll ?? scrollY) - pos; // still to come from earlier scrolling
     if (!following || e.deltaY * ahead < 0) sync();
     capped = true;
@@ -837,11 +886,13 @@ export function initRide(): Cleanup {
   };
   const onJump = () => {
     landed = -1;
+    if (guest) return;
     if (!following) sync();
     capped = false;
   };
   const onDown = (e: Event) => {
     landed = -1;
+    if (guest) return;
     fingers = true;
     const touch = e.type === "touchstart"; // a mouse may be dragging the scrollbar
     if (!touch && following) return;
@@ -867,6 +918,11 @@ export function initRide(): Cleanup {
     amb = requestAnimationFrame(ambient);
     const ms = sinceLast(now);
     clock += ms;
+    if (guest) {
+      if (!guest.frame(ms)) return;
+      cityT += ms / 1000;
+      return placeTrains();
+    }
     const due = frame !== 0; // render runs in this frame too, after this, and places them with the stops
     drive(now, Math.min(0.05, Math.max(0.001, ms / 1000)));
     // held: Tanding is open over the ride (app.ts), and the game has the frames
@@ -898,6 +954,79 @@ export function initRide(): Cleanup {
     setPaused(localStorage.getItem("ez-motion") === "off");
   } catch {}
 
+  /* ---------- on loan to the game at the last stop (senja.ts) ---------- */
+  let facesOn: (() => void) | null = null;
+  const park = () => {
+    pos = stopY(n - 1);
+    sync();
+    s = lastS = at = n - 1;
+    lastRaw = n - 1;
+    want = facing = 1;
+    pend = heading = scX = scZ = lean = exitX = wheelie = lastScX = lastScZ = speed = 0;
+    turn = exit = null;
+    gone = false;
+    idle = false;
+    active = -1;
+    root.classList.remove("is-leaving", "is-revving");
+  };
+  if (!reduce && scooter)
+    lend = async (g) => {
+      const world = root.querySelector<HTMLElement>(".ride-world") ?? root;
+      let riderX = 0;
+      if (gone || exit) {
+        // he has ridden off to the right: he comes in again from the left
+        hideTrip();
+        park();
+        riderX = -(scLeft + 1.4 * scW);
+      } else if (facing < 0 || turn) {
+        // a U-turn first
+        want = 1;
+        schedule();
+        await new Promise<void>((ok) => (facesOn = ok));
+        facesOn = null;
+      }
+      guest = g;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      armLight(-1);
+      const start = Math.min(s, n - 1);
+      throughT = cityT;
+      through = trains.map((_, i) => {
+        const [a, b] = [trainAt(i), shuttle(cityT + 0.1 + (i * prof.cycle) / trains.length)];
+        return { from: a, v: (b < a || (a === b && i % 2) ? -1 : 1) * TRAIN_V * unit };
+      });
+      const place = () => {
+        placeSigns();
+        placeEra();
+        placeLayers();
+      };
+      return {
+        root,
+        world,
+        rider: scooter,
+        riderX,
+        left: (n - 1 - start) * vw,
+        move(px) {
+          at += px / vw;
+          place();
+        },
+        rewind() {
+          at = n - 1;
+          place();
+        },
+        roll(metres) {
+          pathPx += metres * (scW / SCOOTER_M);
+          turnWheels();
+        },
+        give() {
+          if (guest !== g) return;
+          guest = through = null;
+          park();
+          render();
+        },
+      };
+    };
+
   /* ---------- wire up ---------- */
   const ro = new ResizeObserver(() => {
     measure();
@@ -928,7 +1057,7 @@ export function initRide(): Cleanup {
     const on = (types: string[], fn: (e: any) => void) =>
       types.forEach((t) => addEventListener(t, fn, { passive: true, capture: true, signal: ac.signal }));
     on(["wheel"], onScrollInput);
-    on(["keydown", "click", "hashchange"], onJump);
+    on(["keydown", "click"], onJump);
     on(["touchstart", "mousedown"], onDown);
     on(["touchend", "touchcancel", "mouseup", "blur", "dragend"], onUp);
     on(["pointermove"], onMouse);
@@ -941,6 +1070,7 @@ export function initRide(): Cleanup {
   arrows.forEach((b) => b.addEventListener("click", step));
 
   return () => {
+    lend = guest = null;
     setScrollResolver(null);
     ac.abort();
     cancelAnimationFrame(amb);

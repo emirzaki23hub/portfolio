@@ -96,6 +96,7 @@ const TOWERS: TowerSpec[] = [
   { style: "concrete", w: 220, h: 330, crown: "led", seed: 8 },
   { style: "glass", w: 200, h: 410, crown: "spire", seed: 9 }, // now: the newest, the tallest
   { style: "concrete", w: 200, h: 360, crown: "step", seed: 10 },
+  { style: "flats", w: 270, h: 240, crown: "flat", seed: 11 }, // after it: flats at the edge of town
 ];
 
 interface Cell {
@@ -424,8 +425,9 @@ export const ERA_F = 0.5;
 
 /** Buildings for each era, in the order the stops of that era meet them. */
 const POOLS: Record<Era, number[]> = { before: [0], building: [1], opened: [2, 3], grown: [4, 5, 6, 7, 9] };
-/** the last stop (now) always gets the newest, tallest one */
+/** contact (now) always gets the newest, tallest one, and Kejar senja after it the flats */
 const NEWEST = 8;
+const FLATS = 10;
 
 export interface EraPiece {
   k: number;
@@ -455,7 +457,8 @@ export function eraPieces(chapters: Chapter[]): EraPiece[] {
     const p: EraPiece = { k, era, rail: era !== "before" };
     if (k < n) {
       const pool = POOLS[era];
-      const i = k === n - 1 && n > 1 ? NEWEST : pool[used[era]++ % pool.length];
+      const { kind } = chapters[k];
+      const i = kind === "park" ? NEWEST : kind === "senja" ? FLATS : pool[used[era]++ % pool.length];
       p.tower = { i, ...cityArt.towers[i], h: TOWERS[i].h };
     }
     if (era === "building") p.deckEnd = 0.72;

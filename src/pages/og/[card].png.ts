@@ -59,9 +59,9 @@ export const GET: APIRoute = async ({ params }) => {
     };
   } else if (params.card === "tanding") {
     card = {
-      tag: [buildChapters(data).find((c) => c.kind === "panggung")?.kicker.split(" · ")[0] ?? "Tanding", "Boss fights"],
+      tag: [buildChapters(data).find((c) => c.kind === "panggung")?.kicker.split(" · ")[0] ?? "Tanding", "Five levels"],
       title: "Tanding",
-      lines: ["Boss fights from real projects", "Win the round, then read the story"],
+      lines: ["A fighting game in five levels", "From the mosquito to Monday"],
       note: "EMIRZAKI.MY.ID/TANDING",
       art: { kind: "pixel", svg: fightPoster().svg, max: [560, 420], at: [890, 600] },
       accent: "#ff8a5c",

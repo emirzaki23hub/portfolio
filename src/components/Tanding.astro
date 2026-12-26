@@ -1,23 +1,21 @@
 ---
 /**
- * Tanding: boss fights against the hard parts of real projects (src/lib/bosses.ts),
- * played in src/scripts/fight.ts. The same game on its own page (/tanding/), with
- * the bosses and their stories to read without JS, and in a dialog over the ride,
- * where the bosses are at their own stop (Chapters.astro, Panggung.astro). Its
- * styles (tanding.css) come with that page, and on the ride with the game (app.ts).
+ * Tanding: five levels against the everyday enemies of Jakarta (src/lib/levels.ts), played
+ * in src/scripts/fight.ts. The same game on its own page (/tanding/), with the levels one
+ * below the other and what each gives on the way to the next, and in a dialog over the
+ * ride, where they are at their own stop (Chapters.astro, Panggung.astro). Its styles
+ * (tanding.css) come with that page, and on the ride with the game (app.ts).
  */
 import BossArt from "./BossArt.astro";
-import { bossesFrom } from "@/lib/bosses";
-import type { PortfolioData } from "@/lib/strapi";
+import GearArt from "./GearArt.astro";
+import Lock from "./Lock.astro";
+import { gearFor, levels } from "@/lib/levels";
 
 interface Props {
-  data: PortfolioData;
-  /** the bosses' cards, to pick from and to read: not on the ride, which has them at the stop */
+  /** the levels, to pick from and to read: not on the ride, which has them at the stop */
   list?: boolean;
 }
-const { data, list = true } = Astro.props;
-const bosses = bossesFrom(data);
-const game = bosses.map(({ id, name, moves, fix, koLine, from, story }) => ({ id, name, moves, fix, koLine, from, story }));
+const { list = true } = Astro.props;
 const pad = [
   { act: "up", label: "Jump", text: "▲" },
   { act: "down", label: "Block", text: "Block" },
@@ -25,7 +23,7 @@ const pad = [
   { act: "right", label: "Move right", text: "▶" },
   { act: "punch", label: "Punch", text: "Punch" },
   { act: "kick", label: "Kick", text: "Kick" },
-  { act: "fix", label: "The fix, once its bar is full", text: "Fix" },
+  { act: "horn", label: "The horn, once its bar is full", text: "Horn" },
 ];
 ---
 
@@ -35,7 +33,11 @@ const pad = [
     <div class="fhud-side">
       <span class="fhud-name">Emir</span>
       <span class="fhud-hp"><i data-hp="p"></i></span>
-      <span class="fhud-meter"><i data-meter></i><b>Fix</b></span>
+      <span class="fhud-row">
+        <span class="fhud-meter"><i data-meter></i><b>Horn</b></span>
+        {/* what he has won so far */}
+        <span class="fhud-gear">{levels.slice(0, 4).map(({ reward }) => <span data-has={reward.id} hidden><GearArt id={reward.id} /></span>)}</span>
+      </span>
     </div>
     <span class="fhud-time" data-time>60</span>
     <div class="fhud-side is-boss">
@@ -50,18 +52,18 @@ const pad = [
       <p class="fight-pause-title lettering">Paused</p>
       <div class="cap-actions">
         <button type="button" class="btn btn-primary" data-resume>Resume</button>
-        <button type="button" class="btn" data-quit>All bosses</button>
+        <button type="button" class="btn" data-restart>Start over</button>
+        <button type="button" class="btn" data-quit>All levels</button>
       </div>
     </div>
   </div>
   <p class="fight-tip"><b data-tip-name></b> <span data-tip></span></p>
   <div class="fight-bar">
     <p class="fight-keys">
-      <kbd>←</kbd> <kbd>→</kbd> move · <kbd>↑</kbd> jump · <kbd>↓</kbd> block · <kbd>J</kbd> punch · <kbd>K</kbd> kick · <kbd>L</kbd> the fix, when its bar is full · <kbd>Esc</kbd> pause
+      <kbd>←</kbd> <kbd>→</kbd> move · <kbd>↑</kbd> jump · <kbd>↓</kbd> block · <kbd>J</kbd> punch · <kbd>K</kbd> kick · <kbd>L</kbd> horn, once full · <kbd>Esc</kbd> pause
     </p>
     <div class="fight-bar-actions">
       <button type="button" class="btn" data-fight-pause aria-pressed="false">Pause</button>
-      <button type="button" class="btn" data-fight-skip>Skip to the story</button>
     </div>
   </div>
   {/* on a touch screen: under the thumbs, at the bottom or (phone on its side) beside the picture */}
@@ -70,68 +72,87 @@ const pad = [
       {pad.slice(0, 4).map((b) => <button type="button" class="pad-btn" data-act={b.act} aria-label={b.label}>{b.text}</button>)}
     </div>
     <div class="fight-pad-hit">
-      {pad.slice(4).map((b) => <button type="button" class:list={["pad-btn", { "is-fix": b.act === "fix" }]} data-act={b.act} aria-label={b.label}>{b.text}</button>)}
+      {pad.slice(4).map((b) => <button type="button" class:list={["pad-btn", { "is-horn": b.act === "horn" }]} data-act={b.act} aria-label={b.label}>{b.text}</button>)}
     </div>
   </div>
   <p class="sr-only" role="status" data-fight-status></p>
 </section>
 
-{/* after the fight (or skipping it): what really happened */}
+{/* after the fight: what a win gives, or another try */}
 <section class="fight-result js-only" data-result hidden aria-labelledby="result-h">
   <p class="cap-tag"><span class="ch-km">K.O.</span><span data-r-tag></span></p>
-  <h2 id="result-h" class="result-title lettering" data-r-title tabindex="-1"></h2>
+  <h2 id="result-h" class="result-title lettering" data-r-title></h2>
   <p class="cap cap-sub" data-r-line></p>
-  <div class="result-story" data-r-story></div>
-  <p class="result-all" data-r-all></p>
+  {
+    levels.map(({ id, reward }, i) => (
+      <div class="prize" data-r-prize={id} hidden>
+        <span class="gear-coin"><GearArt id={reward.id} /></span>
+        <div>
+          <p class="level-no">You win</p>
+          <p class="prize-name">{reward.name}</p>
+          <p class="prize-does">{reward.what}. {reward.does}</p>
+          <p class="prize-for">{levels[i + 1] ? <>Take it to level {i + 2}: <b>{levels[i + 1].name}</b></> : "The champion also gets a golden cap."}</p>
+        </div>
+      </div>
+    ))
+  }
   <div class="cap-actions">
-    <a class="btn btn-primary" data-r-link href="/work/"></a>
-    <button type="button" class="btn" data-r-next data-fight hidden></button>
+    <button type="button" class="btn btn-primary" data-r-share hidden>Share</button>
+    <button type="button" class="btn btn-primary" data-r-next data-fight hidden></button>
     <button type="button" class="btn" data-r-again data-fight></button>
-    <button type="button" class="btn" data-r-back>All bosses</button>
+    <button type="button" class="btn" data-r-back>All levels</button>
+    <button type="button" class="btn" data-r-over hidden>Reset all levels</button>
   </div>
   <div class="result-face" aria-hidden="true">
-    {bosses.map((b) => <span class="boss-spot" data-r-boss={b.id} style={`--boss:${b.color}`} hidden><BossArt id={b.id} /></span>)}
+    {levels.map((l) => <span class="boss-spot" data-r-boss={l.id} style={`--boss:${l.color}`} hidden><BossArt id={l.id} /></span>)}
   </div>
 </section>
 
 {
   list && (
-    <ol class="bosses" data-bosses>
-      {bosses.map((b, i) => (
-        <li id={b.id} class="boss" data-boss={b.id} style={`--boss:${b.color}`}>
-          <div class="boss-top">
-            <span class="boss-face boss-spot"><BossArt id={b.id} /></span>
-            <div>
-              <p class="boss-no">Boss {i + 1}</p>
-              <h2 class="boss-name lettering">{b.name}</h2>
-              <p class="boss-from">
-                From <a href={b.from.href}>{b.from.title}</a>
-              </p>
+    <ol class="levels" data-levels>
+      {levels.map((l, i) => (
+        <li id={l.id} class:list={["level", { "is-locked": i > 0 }]} data-boss={l.id} data-after={levels[i - 1]?.id} style={`--boss:${l.color}`}>
+          <div class="level-card">
+            <span class="level-face boss-spot"><BossArt id={l.id} /></span>
+            <div class="level-head">
+              <p class="level-no">Level {i + 1}</p>
+              <h2 class="level-name lettering">{l.name}</h2>
+              <p class="level-what">{l.what}</p>
             </div>
-            <p class="boss-ko" data-ko hidden>K.O.</p>
+            <div class="level-body">
+              <p class="level-threat">{l.threat}</p>
+              <div class="level-go js-only">
+                <button type="button" class="btn btn-primary" data-fight={l.id} disabled={i > 0}>
+                  <span class="go-open">Fight {l.name}</span>
+                  <span class="go-again">Fight {l.name} again</span>
+                  <span class="go-locked"><Lock />Beat {levels[i - 1]?.name} first</span>
+                </button>
+              </div>
+            </div>
+            <div class="level-how">
+              <ul class="level-moves">
+                {l.moves.map((m) => <li>{m}</li>)}
+              </ul>
+              {i > 0 && (
+                <p class="level-gear">
+                  <span>You bring</span>
+                  {gearFor(l.id).map((g) => <span class="gear-chip"><GearArt id={g.id} />{g.name}</span>)}
+                </p>
+              )}
+            </div>
+            <p class="boss-ko" aria-hidden="true">K.O.</p>
           </div>
-          <p class="boss-threat">{b.threat}</p>
-          <ul class="boss-moves">
-            {b.moves.map((m) => (
-              <li>{m}</li>
-            ))}
-          </ul>
-          <button type="button" class="btn btn-primary js-only" data-fight={b.id}>
-            Fight {b.name}
-          </button>
-          <details class="boss-story">
-            <summary>The real story</summary>
-            {b.story.map((t) => (
-              <p>{t}</p>
-            ))}
+          {/* what it gives, on the way to the next one */}
+          <div class="level-win" data-gear={l.id}>
+            <span class="gear-coin"><GearArt id={l.reward.id} /></span>
             <p>
-              <strong>The fix:</strong> {b.koLine}
+              <span class="level-no"><span class="win-to-come">{i < levels.length - 1 ? "A win gives" : "The champion gets"}</span><span class="win-his">You have</span></span>
+              <b>{l.reward.name}</b> {l.reward.what}. {l.reward.does}
             </p>
-            <a href={b.from.href}>{b.from.cta} →</a>
-          </details>
+          </div>
         </li>
       ))}
     </ol>
   )
 }
-<script is:inline type="application/json" data-boss-data set:html={JSON.stringify(game)}></script>

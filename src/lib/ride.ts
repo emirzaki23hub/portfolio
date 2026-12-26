@@ -3,13 +3,14 @@ import { slugify, type PortfolioData } from "./strapi";
 import { resolveImage } from "./images";
 import { pad, whatsappHref, workOrder } from "./site";
 import { MAP_H, MAP_W, cityFile } from "./citymap";
-import { bossesFrom, type Boss } from "./bosses";
+import { levels, type Level } from "./levels";
 
 /**
  * The home page is one ride through Jakarta at dusk. Each chapter is one stop:
  * start, school and jobs in order (the experience), then the projects at two
  * stops of their own (client work at the office, and side projects), the
- * workshop, the stage (Tanding: boss fights from the projects) and the parking.
+ * workshop, the stage (Tanding: a fighting game in five levels), the parking
+ * (contact), and the lights where a last race starts (Kejar senja, a game).
  */
 
 export type Sign =
@@ -21,11 +22,13 @@ export type Sign =
   /** names of the tools shown on the engine and on the body (Workshop.astro) */
   | { type: "garage"; back: string[]; front: string[] }
   | { type: "panggung" }
-  | { type: "parking" };
+  | { type: "parking" }
+  /** traffic lights and the sign for the finish: where Kejar senja starts */
+  | { type: "lights" };
 
 export interface Chapter {
   id: string;
-  kind: "intro" | "edu" | "job" | "projects" | "garage" | "panggung" | "park";
+  kind: "intro" | "edu" | "job" | "projects" | "garage" | "panggung" | "park" | "senja";
   /** Timeline label (two lines) */
   tl: [string, string];
   kicker: string;
@@ -39,8 +42,8 @@ export interface Chapter {
   cards?: { id: string; no: string; title: string; category: string; image?: ImageMetadata | string; tech: string[]; href: string; role?: string; blurb?: string }[];
   /** client work: the pixel city map, with a pin (percent) for each card, in card order */
   map?: { src: string; w: number; h: number; pins: ({ x: number; y: number } | undefined)[] };
-  /** Tanding: the bosses, on the stage and as cards to pick from */
-  bosses?: Pick<Boss, "id" | "name" | "from" | "color">[];
+  /** Tanding: its levels, on the stage and as cards to pick from */
+  levels?: Level[];
   sign: Sign;
 }
 
@@ -161,18 +164,17 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     },
   });
 
-  const bosses = bossesFrom(data);
-  if (bosses.length)
-    out.push({
-      id: "tanding",
-      kind: "panggung",
-      tl: ["Boss fight", "Tanding"],
-      kicker: kicker("Panggung · Boss fights"),
-      heading: "Tanding",
-      sub: "The hard parts of real projects are waiting on the stage. Beat one, then read how it really went.",
-      bosses: bosses.map(({ id, name, from, color }) => ({ id, name, from, color })),
-      sign: { type: "panggung" },
-    });
+  // a fighting game (src/scripts/fight.ts): a level opens when the one before it is beaten
+  out.push({
+    id: "tanding",
+    kind: "panggung",
+    tl: ["Boss fight", "Tanding"],
+    kicker: kicker("Panggung · Five levels"),
+    heading: "Tanding",
+    sub: "Five everyday enemies of Jakarta. Beat one to unlock the next, and take what you win along.",
+    levels,
+    sign: { type: "panggung" },
+  });
 
   out.push({
     id: "contact",
@@ -188,6 +190,18 @@ export function buildChapters(data: PortfolioData): Chapter[] {
       { label: "GitHub ↗", href: p.github, external: true },
     ],
     sign: { type: "parking" },
+  });
+
+  // the game after the last stop (src/scripts/senja.ts): to the finish, before the sun is down
+  out.push({
+    id: "kejar-senja",
+    kind: "senja",
+    tl: ["Last race", "Kejar senja"],
+    kicker: kicker("Lampu merah · The last race"),
+    heading: "Kejar senja",
+    sub: "Chase the sunset: 3 km of jammed road to the finish, and the sun is your clock.",
+    body: "Change lanes with ↑ ↓, the wheel or a swipe. Slip through a tight gap and the sun waits 3 seconds. Hit a bumper and you start again.",
+    sign: { type: "lights" },
   });
 
   return out;

@@ -1,0 +1,12 @@
+---
+/** What a level of Tanding gives, as a pixel picture (src/scripts/fightArt.ts), as large as its holder says. */
+import type { GearId } from "@/lib/levels";
+import { tileUrl } from "@/lib/scene";
+
+interface Props {
+  id: GearId;
+}
+const { id } = Astro.props;
+---
+
+<img class="gear-art" src={tileUrl(`gear-${id}`)} width="20" height="20" alt="" loading="lazy" decoding="async" />

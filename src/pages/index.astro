@@ -3,6 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import Scene from "@/components/ride/Scene.astro";
 import Chapters from "@/components/ride/Chapters.astro";
 import Hud from "@/components/ride/Hud.astro";
+import Senja from "@/components/Senja.astro";
 import Tanding from "@/components/Tanding.astro";
 import { getPortfolioData } from "@/lib/strapi";
 import { buildChapters } from "@/lib/ride";
@@ -32,7 +33,7 @@ const tanding = chapters.find((c) => c.kind === "panggung");
   <section
     class="trip comic js-only"
     data-trip
-    data-share={`I rode {km} km across Jakarta through ${data.personalInfo.name}'s portfolio and lit {lit} of {n} buildings.`}
+    data-share={`I rode {km} km across Jakarta through ${data.personalInfo.name}'s portfolio and lit {lit} of {n} buildings{sun}.`}
     aria-labelledby="trip-h"
     hidden
   >
@@ -58,10 +59,10 @@ const tanding = chapters.find((c) => c.kind === "panggung");
     </div>
     <p class="sr-only" role="status" data-trip-status></p>
   </section>
-  {/* Tanding: a boss picked at its stop is fought right here, over the ride (app.ts); without
-      JS the pick goes to its story on /tanding/ */}
+  {/* Tanding: a level picked at its stop is played right here, over the ride (app.ts); without
+      JS the pick goes to its place on /tanding/ */}
   {tanding && (
-    <dialog class="tanding-dialog js-only" data-tanding data-lenis-prevent aria-label="Tanding, boss fights">
+    <dialog class="tanding-dialog js-only" data-tanding data-lenis-prevent aria-label="Tanding, a fighting game">
       <div class="td-shell" style="--accent:#ff8a5c">
         <div class="td-bar" data-tanding-bar>
           <p class="cap-tag is-small"><span class="ch-km">{tanding.kicker.split(" · ")[0]}</span><span>{tanding.heading}</span></p>
@@ -70,8 +71,10 @@ const tanding = chapters.find((c) => c.kind === "panggung");
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
         </div>
-        <Tanding data={data} list={false} />
+        <Tanding list={false} />
       </div>
     </dialog>
   )}
+  {/* Kejar senja: the race against the sunset, played in the scene itself (app.ts, senja.ts) */}
+  {chapters.some((c) => c.kind === "senja") && <Senja />}
 </Layout>

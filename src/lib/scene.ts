@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { cityArt } from "./city";
-import { bossSprites } from "./pixelsvg";
+import { gearSvgs, sprites } from "./pixelsvg";
 
 function prng(seed: number) {
   return () => {
@@ -87,6 +87,10 @@ function lamps(): string {
   </svg>`;
 }
 
+/** How far the clouds are drawn past both sides of their tile: a blur that ends at the edge
+ * would leave a seam there. The bitmap is cut to the tile (src/pages/scene/). */
+const CLOUD_BLEED = 40;
+
 /** Long flat clouds, lit pink and gold from below by the setting sun. Tile: 1800 × 420. */
 function clouds(seed = 3): string {
   const r = prng(seed);
@@ -103,13 +107,14 @@ function clouds(seed = 3): string {
     const op = (0.28 + low * 0.4 + r() * 0.12).toFixed(2);
     for (const dx of [0, -W, W]) {
       const cx = x + dx;
-      if (cx + w < 0 || cx > W) continue;
+      if (cx + w < -CLOUD_BLEED || cx > W + CLOUD_BLEED) continue;
       out += `<rect x="${cx.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}" fill="${top}" opacity="${op}"/>`;
       out += `<rect x="${(cx + w * 0.12).toFixed(1)}" y="${(y + h * 0.62).toFixed(1)}" width="${(w * 0.7).toFixed(1)}" height="${(h * 0.38).toFixed(1)}" rx="${(h * 0.19).toFixed(1)}" fill="#ffd9a8" opacity="${(+op * 0.8).toFixed(2)}"/>`;
     }
   }
   // soft edges: drawn here, at build time, so the browser only moves a bitmap
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="420" viewBox="0 0 ${W} 420"><defs><filter id="soft" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#soft)">${out}</g></svg>`;
+  const all = W + 2 * CLOUD_BLEED;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${all}" height="420" viewBox="${-CLOUD_BLEED} 0 ${all} 420"><defs><filter id="soft" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="5"/></filter></defs><g filter="url(#soft)">${out}</g></svg>`;
 }
 
 /** Rain, for when it rains in Jakarta (src/scripts/weather.ts): pale streaks
@@ -152,11 +157,12 @@ function puddles(seed = 9): string {
 /** Bitmap pixels per CSS px: sharp on Retina screens up to the tiles' own size. */
 export const TILE_SCALE = 2;
 
-/** Tanding's bosses, for the stage and the cards (BossArt.astro) */
-const bosses = Object.fromEntries(Object.entries(bossSprites).flatMap(([id, { up, down }]) => [[`boss-${id}`, up.svg], [`boss-${id}-down`, down.svg]]));
+/** Tanding's five, for the stage and the cards (BossArt.astro), and what they give (GearArt.astro) */
+const bosses = Object.fromEntries(Object.entries(sprites).flatMap(([id, { up, down, shade }]) => [[`boss-${id}`, up.svg], [`boss-${id}-down`, down.svg], [`boss-${id}-shade`, shade.svg]]));
+const gear = Object.fromEntries(Object.entries(gearSvgs).map(([id, svg]) => [`gear-${id}`, svg]));
 
-/** the repeating scenery, the growing city's drawings (src/lib/city.ts), then the bosses */
-const svgs: Record<string, string> = { clouds: clouds(), skyline: skyline(), buildings: buildings(), lamps: lamps(), rain: rain(), puddles: puddles(), ...cityArt.svgs, ...bosses };
+/** the repeating scenery, the growing city's drawings (src/lib/city.ts), then Tanding */
+const svgs: Record<string, string> = { clouds: clouds(), skyline: skyline(), buildings: buildings(), lamps: lamps(), rain: rain(), puddles: puddles(), ...cityArt.svgs, ...bosses, ...gear };
 
 /** Each tile with its file name, which changes with the drawing so it can be cached for good. */
 export const tiles = Object.entries(svgs).map(([name, svg]) => {
@@ -164,7 +170,9 @@ export const tiles = Object.entries(svgs).map(([name, svg]) => {
   const lossy = name === "clouds" || name === "puddles";
   /** blurred all over: twice the pixels would show nothing more */
   const scale = name === "clouds" ? 1 : TILE_SCALE;
-  return { name, svg, lossy, scale, file: `${name}-${createHash("sha256").update(`${scale} ${lossy} ${svg}`).digest("hex").slice(0, 8)}` };
+  /** px to cut off on both sides */
+  const bleed = name === "clouds" ? CLOUD_BLEED * scale : 0;
+  return { name, svg, lossy, scale, bleed, file: `${name}-${createHash("sha256").update(`${scale} ${lossy} ${svg}`).digest("hex").slice(0, 8)}` };
 });
 
 export const tileUrl = (name: string) => {

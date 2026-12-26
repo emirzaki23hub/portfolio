@@ -75,7 +75,7 @@ const notch = [pt(ang(LIMIT), 51.5), pt(ang(LIMIT) - 5, 56), pt(ang(LIMIT) + 5, 
     <ol>
       {
         chapters.map((c, k) => (
-          <li>
+          <li class:list={{ "js-only": c.kind === "senja" }}>
             <i class="city-glyph tl-city" data-city-glyph={k} style={`--gh:${gh[k]}`} aria-hidden="true" />
             <a href={`#${c.id}`} data-tl-link={k} aria-current={k === 0 ? "step" : undefined}>
               <span class="block">{c.tl[0]}</span>

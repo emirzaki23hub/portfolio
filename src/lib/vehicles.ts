@@ -1,7 +1,8 @@
 /**
  * Who is on the road in Jakarta: the traffic of the far lane, generic and
  * unbranded. Each is drawn once and is never on the road twice at a time
- * (src/scripts/traffic.ts, which loads this file once the page has settled).
+ * (src/scripts/traffic.ts, which loads this file once the page has settled). They are
+ * also the jam of Kejar senja (src/scripts/senja.ts).
  *
  * Drawn to real size, so they match the scooter: 40 units = 1 m, every picture is
  * 100 units (2.5 m) tall with the road at y = 96, and ride.css gives them all the
@@ -36,6 +37,8 @@ export type VehicleKind = "bajaj" | "angkot" | "mpv" | "taxi" | "hatch" | "picku
 export interface Drawing {
   /** the width of its picture, in units */
   w: number;
+  /** where its rear and its front bumper are, in units */
+  body: [number, number];
   /** two wheels: rides on the near side of the lane, and slips past the cars in a jam */
   bike?: boolean;
   /** only out in a jam, selling to those who are stuck in it */
@@ -54,6 +57,7 @@ export const vehicles: Record<VehicleKind, Drawing> = {
   /* 2.6 x 1.7 m: a blue gas bajaj, open sides, people inside */
   bajaj: {
     w: 122,
+    body: [7, 116],
     tail: [8.5, 69],
     svg: `<ellipse cx="61" cy="96" rx="54" ry="3" fill="#000" opacity=".35"/>
 <g ${line}>
@@ -89,6 +93,7 @@ ${glow(114.5, 56, 6.5)}`,
   /* 4.2 x 2 m: a light-blue angkot, its door open and a passenger in it */
   angkot: {
     w: 184,
+    body: [4, 179],
     tail: [6.5, 65],
     svg: `<ellipse cx="92" cy="96" rx="86" ry="3.4" fill="#000" opacity=".35"/>
 <g ${line}>
@@ -130,6 +135,7 @@ ${glow(175, 57)}`,
   /* 4.4 x 1.7 m: the seven-seater every street is full of */
   mpv: {
     w: 188,
+    body: [7, 182.4],
     tail: [10.6, 57.6],
     svg: `${shadow(95, 88)}
 <g ${line}>
@@ -157,6 +163,7 @@ ${glow(176, 62)}`,
   /* 4.4 x 1.5 m: a taxi, its lamp on the roof */
   taxi: {
     w: 188,
+    body: [6.4, 183.6],
     tail: [10.8, 63],
     svg: `${shadow(94, 88)}
 <g ${line}>
@@ -184,6 +191,7 @@ ${glow(177, 64.6)}`,
   /* 3.8 x 1.5 m: a small red hatchback */
   hatch: {
     w: 162,
+    body: [6, 156.8],
     tail: [10.2, 61],
     svg: `${shadow(81, 74)}
 <g ${line}>
@@ -211,6 +219,7 @@ ${glow(150, 64)}`,
   /* 4.2 x 1.9 m: a pick-up moving someone's room: mattress, wardrobe, fan, chairs, plant */
   pickup: {
     w: 182,
+    body: [5, 178],
     tail: [7, 67],
     svg: `${shadow(92, 84)}
 <g ${line}>
@@ -251,6 +260,7 @@ ${glow(173.6, 64)}`,
   /* 1.9 m: an ojol rider with a delivery box */
   ojol: {
     w: 96,
+    body: [8, 87],
     bike: true,
     svg: `<ellipse cx="50" cy="96" rx="40" ry="2.6" fill="#000" opacity=".35"/>
 <g ${line}>
@@ -284,6 +294,7 @@ ${glow(83, 69.5, 5.5)}`,
   /* 1.9 m matic, the rack stacked with parcels between two orange bags */
   courier: {
     w: 98,
+    body: [3.6, 89],
     bike: true,
     svg: `${shadow(52, 42, 2.6)}
 <g ${line}>
@@ -317,6 +328,7 @@ ${glow(85, 69.5, 5.5)}`,
   /* three on a scooter: a child in school uniform up front, father, mother with the shopping */
   family: {
     w: 98,
+    body: [10, 89],
     bike: true,
     svg: `${shadow(52, 42, 2.6)}
 <g ${line}>
@@ -353,6 +365,7 @@ ${glow(85, 69.5, 5.5)}`,
   /* the coffee seller on a bicycle: flasks up front, sachets in strings */
   kopi: {
     w: 92,
+    body: [5, 84],
     bike: true,
     jam: true,
     svg: `${shadow(46, 38, 2.4)}

@@ -1,74 +1,77 @@
 /* =====================================================================
-   Tanding (/tanding/, and over the ride): the bosses on paper cards, and
-   the arena, a pixel canvas scaled up crisp with a HUD of its own
-   (src/scripts/fight.ts). The ride loads this with the game (app.ts), as
-   nothing of it shows before; its own stop for the game is in ride.css,
-   and the pictures of the bosses are in boss.css.
+   Tanding (/tanding/, and over the ride): its levels as a path of paper
+   cards, the arena, a pixel canvas scaled up crisp with a HUD of its own,
+   and what comes after a fight (src/scripts/fight.ts). The ride loads this
+   with the game (app.ts), as nothing of it shows before; its own stop for
+   the game is in ride.css, and the pictures of the five are in boss.css.
    ===================================================================== */
 .tanding-grid { display: grid; gap: clamp(1.5rem, 1rem + 1.5vw, 2.25rem); padding-bottom: clamp(3rem, 8svh, 5rem); }
 .tanding-head { display: grid; justify-items: start; gap: 1rem; }
 .tanding-head .page-title { margin-block: 0; }
 
-/* ---------- the bosses ---------- */
-.bosses { display: grid; gap: clamp(1rem, 0.6rem + 1.2vw, 1.5rem); }
-@media (min-width: 48rem) { .bosses { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.bosses[hidden] { display: none; }
-.boss {
+/* ---------- the levels: a path of cards, and between them what each win gives ---------- */
+.levels { display: grid; max-width: 66rem; margin: 0; padding: 0; list-style: none; }
+.levels[hidden] { display: none; }
+.level { scroll-margin-top: -0.5rem; } /* the page keeps the header and 1.5rem free already (global.css) */
+.level-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.8rem;
+  display: grid;
+  grid-template: "face head" "body body" "how how" / auto minmax(0, 1fr);
+  gap: 0.8rem 1.1rem;
+  align-items: start;
   padding: 1.1rem 1.2rem 1.2rem;
   border-radius: 1.1rem;
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--card-shadow);
 }
-.boss-top { display: flex; align-items: flex-end; gap: 1rem; width: 100%; }
-.boss-face { --px: 2px; flex: none; width: 128px; height: 136px; }
-.boss-no { font: 500 0.75rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #8a3f62; }
-.boss-name { margin-top: 0.3rem; font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem); line-height: 1; color: var(--ink); text-shadow: none; }
-.boss-from { margin-top: 0.35rem; font-size: 0.875rem; color: #6a4a62; }
-.boss-from a, .boss-story a { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: rgb(42 23 48 / 0.3); text-underline-offset: 0.18em; }
-.boss-from a:hover, .boss-story a:hover { text-decoration-color: currentColor; }
-.boss-threat { font-weight: 600; line-height: 1.45; }
-.boss-moves { display: grid; gap: 0.3rem; font-size: 0.875rem; line-height: 1.45; color: #4a3550; }
-.boss-moves li { position: relative; padding-left: 1.1rem; }
-.boss-moves li::before { content: ""; position: absolute; left: 0.1rem; top: 0.55em; width: 0.45em; height: 0.45em; border-radius: 2px; background: var(--boss); box-shadow: 0 0 0 1.5px rgb(42 23 48 / 0.35); }
-.boss .btn-primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.boss .btn-primary:hover { background: #4a2f52; border-color: #4a2f52; color: var(--paper); }
-.boss-story { width: 100%; font-size: 0.9375rem; line-height: 1.6; color: #4a3550; }
-.boss-story summary { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; cursor: pointer; font-weight: 600; color: var(--ink); list-style: none; }
-.boss-story summary::-webkit-details-marker { display: none; }
-/* its own marker: a chevron, pointing down once open */
-.boss-story summary::before { content: ""; width: 0.45em; height: 0.45em; margin-left: 0.15em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: -45deg; }
-.boss-story[open] summary::before { rotate: 45deg; translate: 0 -0.1em; }
-@media (prefers-reduced-motion: no-preference) { .boss-story summary::before { transition: rotate 0.15s ease-out; } }
-.boss-story p { margin-top: 0.6rem; }
-.boss-story a { display: inline-block; margin-top: 0.6rem; }
-.boss { scroll-margin-top: -0.5rem; } /* the page keeps the header and 1.5rem free already (global.css) */
-/* beaten: a stamp on the card */
-.boss-ko {
-  position: absolute;
-  top: 0.9rem;
-  right: 1rem;
-  padding: 0.2em 0.55em;
-  border: 2.5px solid #c0392b;
-  border-radius: 0.4rem;
-  color: #c0392b;
-  font: 700 1.15rem/1 var(--font-display);
-  letter-spacing: 0.04em;
-  rotate: -8deg;
+.level-face { --px: 1.5px; grid-area: face; width: 6.5rem; height: 6.5rem; }
+.level-head { grid-area: head; align-self: center; }
+.level-body { grid-area: body; }
+.level-name { margin-top: 0.3rem; font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1; color: var(--ink); text-shadow: none; }
+.level-what { margin-top: 0.3rem; font-size: 0.9375rem; color: #6a4a62; }
+.level-threat { font-weight: 600; line-height: 1.45; }
+.level-go { margin-top: 0.9rem; }
+.levels .level-card .btn.btn-primary { background: var(--ink); border-color: var(--ink); color: var(--paper); box-shadow: none; }
+.levels .level-card .btn.btn-primary:hover { background: #4a2f52; border-color: #4a2f52; }
+.level-how { grid-area: how; display: grid; gap: 0.8rem; align-content: start; font-size: 0.875rem; line-height: 1.45; color: #4a3550; }
+.level-moves { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.level-moves li { position: relative; padding-left: 1.1rem; }
+.level-moves li::before { content: ""; position: absolute; left: 0.1rem; top: 0.55em; width: 0.45em; height: 0.45em; border-radius: 2px; background: var(--boss); box-shadow: 0 0 0 1.5px rgb(42 23 48 / 0.35); }
+.level-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.gear-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem 0.2rem 0.3rem; border-radius: 999px; background: #3b2557; color: var(--paper); font-weight: 500; font-size: 0.8125rem; }
+.gear-chip .gear-art { width: 20px; }
+.level .boss-ko { top: 0.9rem; right: 1rem; }
+/* locked: the lights are off, and it waits */
+html.js .is-locked .level-card { background: #d9c8ca; }
+html.js .is-locked .level-card .level-no { color: #6b2b49; }
+html.js .is-locked .level-moves li::before { background: #8d7688; }
+.levels .level-card .btn.btn-primary:disabled { background: transparent; border-color: rgb(42 23 48 / 0.45); color: #4a3550; cursor: not-allowed; opacity: 1; translate: none; }
+/* on the way to the next one: the coin on a dotted line down */
+.level-win { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: 0.9rem 0 0.9rem 1.2rem; font-size: 0.9375rem; line-height: 1.45; color: #f3dccf; }
+.level-win::before { content: ""; position: absolute; left: calc(1.2rem + var(--coin, 3.25rem) / 2 - 1.5px); top: 0; bottom: 0; border-left: 3px dotted rgb(255 244 230 / 0.45); }
+.level:last-child .level-win::before { bottom: 50%; }
+.level-win .gear-coin { position: relative; }
+.level-win > p { justify-self: start; padding: 0.55rem 0.95rem 0.6rem; border-radius: 0.9rem; background: rgb(36 20 44 / 0.78); } /* the sun may be behind it */
+.level-win b { color: var(--paper); }
+.level-win .level-no { margin-bottom: 0.15rem; color: var(--color-lamp); }
+@media (min-width: 40rem) {
+  .level-card { grid-template: "face head" auto "face body" auto "face how" 1fr / auto minmax(0, 1fr); gap: 0.6rem 1.4rem; }
+  .level-face { --px: 2px; width: 8.5rem; height: 8.5rem; }
+  .level-win { padding-left: calc(1.2rem + 4.25rem - var(--coin, 3.25rem) / 2); }
+  .level-win::before { left: calc(1.2rem + 4.25rem - 1.5px); }
 }
-.boss-ko[hidden] { display: none; }
+@media (min-width: 60rem) {
+  .level-card { grid-template: "face head how" auto "face body how" 1fr / auto minmax(0, 1fr) minmax(0, 1.05fr); gap: 0.6rem 1.6rem; }
+  .level-how { padding-top: 1.4rem; padding-right: 3.5rem; }
+}
 
 /* ---------- the arena ---------- */
 /* the arena fits the window's height too: the picture shrinks before its controls go off screen
    (--arena-top: the room above it once shown; --arena-chrome: the HUD, the bar, a touch pad) */
 .arena {
   --arena-top: calc(var(--header-h) + 0.75rem);
-  --arena-chrome: 15.25rem;
+  --arena-chrome: 16rem;
   display: grid;
   gap: 0.75rem;
   width: min(100%, 61rem, max(18rem, calc((100svh - var(--arena-top) - var(--arena-chrome)) * 16 / 9 + 2.2rem)));
@@ -84,7 +87,7 @@
 .arena:focus { outline: none; }
 .arena:focus-visible { outline: 2px solid var(--color-data); outline-offset: 3px; }
 
-/* both sides from the top, so the bars line up (only Emir has the fix meter under his) */
+/* both sides from the top, so the bars line up (only Emir has a row under his: the horn, and what he has won) */
 .fight-hud { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 0.75rem; }
 .fhud-side { display: grid; gap: 0.3rem; }
 .fhud-side.is-boss { justify-items: end; text-align: right; }
@@ -93,11 +96,15 @@
 .fhud-hp { height: 0.85rem; }
 .fhud-hp i, .fhud-meter i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#a8f0dc, var(--color-data)); transition: transform 0.12s linear; }
 .is-boss .fhud-hp i { transform-origin: right; background: linear-gradient(#ffb8a0, var(--color-speed)); }
-.fhud-meter { width: 60%; height: 0.55rem; }
+.fhud-row { display: flex; align-items: center; gap: 0.5rem; min-height: 20px; }
+.fhud-meter { flex: 0 1 11rem; height: 0.75rem; }
 .fhud-meter i { background: linear-gradient(#ffe0a0, var(--color-lamp)); }
-.fhud-meter b { position: absolute; right: 0.3rem; top: 50%; translate: 0 -50%; font: 600 0.5rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); opacity: 0; }
+.fhud-meter b { position: absolute; right: 0.3rem; top: 50%; translate: 0 -50%; font: 600 0.5625rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-dim); }
 .fhud-meter.is-full { border-color: var(--color-lamp); box-shadow: 0 0 10px rgb(255 180 94 / 0.6); }
-.fhud-meter.is-full b { opacity: 1; }
+.fhud-meter.is-full b { color: var(--ink); }
+.fhud-gear { display: flex; gap: 3px; }
+.fhud-gear .gear-art { width: 20px; }
+.fhud-gear [hidden] { display: none; }
 .fhud-time { align-self: center; min-width: 3ch; padding: 0.25rem 0.5rem; border-radius: 0.5rem; background: var(--paper); color: var(--ink); text-align: center; font: 700 1.25rem/1 var(--font-mono); }
 
 .fight-screen { position: relative; overflow: clip; border-radius: 0.6rem; background: #1a1020; }
@@ -115,16 +122,20 @@
 @media (prefers-reduced-motion: no-preference) { .fight-call.is-on { animation: cap-pop 0.45s ease-out both; } }
 .fight-pause { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; background: rgb(28 14 42 / 0.82); }
 .fight-pause[hidden] { display: none; }
-.fight-pause-title { font-size: clamp(1.8rem, 1rem + 3vw, 3rem); }
+.fight-pause-title { font-size: clamp(1.8rem, 1rem + 3vw, 3rem); line-height: 1; }
+.fight-pause .cap-actions { justify-content: center; gap: 0.5rem; margin: 0; padding-inline: 0.5rem; }
+@media (max-width: 40rem) { .fight-pause { gap: 0.7rem; } .fight-pause .btn { min-height: 2.75rem; padding: 0.4rem 1rem; } }
+/* on the dark, a line that can be seen */
+:is(.arena, .fight-result) .btn:not(.btn-primary) { border-color: rgb(255 244 230 / 0.42); }
 
 /* touch controls, on a touch screen */
 .fight-pad { display: none; align-items: end; justify-content: space-between; gap: 0.75rem; }
 @media (pointer: coarse) {
   .fight-pad { display: flex; }
-  .arena { --arena-chrome: 24rem; }
+  .arena { --arena-chrome: 24.75rem; }
 }
-.fight-pad-move, .fight-pad-hit { display: grid; grid-template-columns: repeat(2, 3.25rem); gap: 0.45rem; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-.fight-pad-hit { grid-template-columns: repeat(3, 3.6rem); }
+.fight-pad-move, .fight-pad-hit { display: grid; grid-template-columns: repeat(2, minmax(0, 3.25rem)); gap: 0.45rem; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.fight-pad-hit { grid-template-columns: repeat(3, minmax(0, 3.6rem)); }
 .pad-btn {
   display: grid;
   place-items: center;
@@ -137,9 +148,9 @@
   touch-action: none;
 }
 .pad-btn.is-down { background: var(--paper); color: var(--ink); }
-.pad-btn.is-fix { border-color: var(--color-lamp); color: var(--color-lamp); }
+.pad-btn.is-horn { border-color: var(--color-lamp); color: var(--color-lamp); }
 
-/* what the boss does, and how to get past it */
+/* its moves, and how to get past them */
 .fight-tip { font-size: 0.875rem; line-height: 1.45; color: #f3dccf; }
 .fight-tip b { font-weight: 600; color: var(--color-lamp); }
 
@@ -149,20 +160,28 @@
 @media (pointer: coarse) { .fight-keys { display: none; } }
 .fight-bar-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
+/* a phone upright: the pause beside the tip, not under it */
+@media (pointer: coarse) and (max-width: 40rem) and (min-height: 30.01rem) {
+  .arena { grid-template-columns: minmax(0, 1fr) auto; }
+  .fight-hud, .fight-screen, .fight-pad { grid-column: 1 / -1; }
+  .fight-bar { align-self: start; }
+  .fight-bar .btn { min-height: 2.75rem; padding: 0.4rem 0.9rem; }
+}
+
 /* a phone on its side: the picture in the middle, a thumb on each side of it, and over
    the thumbs what else there is, so all of it is on the screen at once */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 30rem) {
   .arena { grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; width: 100%; }
   .fight-pad { display: contents; }
-  .fight-hud, .fight-screen { grid-column: 2; width: min(100%, calc((100svh - var(--arena-top) - 6.25rem) * 16 / 9)); margin-inline: auto; }
+  .fight-hud, .fight-screen { grid-column: 2; width: min(100%, calc((100svh - var(--arena-top) - 6.95rem) * 16 / 9)); margin-inline: auto; }
   .fight-hud { grid-row: 1; }
   .fight-screen { grid-row: 2; }
   .fight-pad-move, .fight-pad-hit { grid-row: 1 / 3; grid-template-columns: repeat(2, 3.25rem); }
   .fight-pad-move, .fight-bar { grid-column: 1; }
   .fight-pad-hit, .fight-tip { grid-column: 3; }
-  .pad-btn.is-fix { grid-column: 1 / -1; }
+  .pad-btn.is-horn { grid-column: 1 / -1; }
   .fight-tip, .fight-bar { grid-row: 1 / 3; align-self: start; max-width: 6.95rem; }
-  .fight-tip { font-size: 0.75rem; }
+  .fight-tip { font-size: 0.75rem; line-height: 1.35; }
   .fight-tip b { display: block; }
   .fight-bar .btn { min-height: 2.75rem; padding: 0.4rem 0.8rem; font-size: 0.8125rem; line-height: 1.2; }
 }
@@ -174,7 +193,7 @@
   gap: 1rem;
   scroll-margin-top: -0.75rem;
 }
-/* beside the story: the boss, as the fight left it */
+/* beside it: the one he fought, as the fight left it */
 .result-face { --px: 4px; display: none; width: 100%; height: calc(66 * var(--px)); }
 .result-face > .boss-spot { height: 100%; }
 .result-face > [hidden] { display: none; }
@@ -187,11 +206,27 @@
 .fight-result:not([data-how="won"]) .cap-tag { padding-left: 0.75rem; }
 .fight-result:not([data-how="won"]) .ch-km { display: none; }
 .result-title { font-size: clamp(2.2rem, 1.2rem + 4vw, 4rem); line-height: 1; }
-.result-title:focus { outline: none; }
-.result-story { display: grid; gap: 0.75rem; max-width: 40rem; padding: 1rem 1.2rem; border-radius: 1rem; background: var(--paper); color: #4a3550; box-shadow: var(--card-shadow); line-height: 1.6; }
-.result-all { font-weight: 600; color: var(--color-lamp); }
-.result-all:empty { display: none; }
 .fight-result .cap-actions { margin: 0; gap: 0.5rem; }
+/* what he has won, and where it helps */
+.prize { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem 1.2rem; width: min(100%, 36rem); padding: 1rem 1.2rem; border-radius: 1.1rem; background: var(--paper); color: var(--ink); box-shadow: var(--card-shadow); }
+.prize[hidden] { display: none; }
+.prize .gear-coin { --coin: clamp(4.5rem, 3.6rem + 4vw, 6rem); background: #ffc86e; border-color: #e0953a; }
+.prize-name { margin-top: 0.2rem; font: 600 clamp(1.35rem, 1.1rem + 0.9vw, 1.8rem)/1.1 var(--font-display); letter-spacing: -0.02em; }
+.prize-does { margin-top: 0.35rem; line-height: 1.5; color: #4a3550; }
+.prize-for { margin-top: 0.35rem; font-size: 0.875rem; color: #6a4a62; }
+.prize-for b { color: var(--ink); }
+/* a phone on its side: what he won beside the rest, so the buttons are on the screen too */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .fight-result { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0.7rem 1.2rem; }
+  .fight-result > * { grid-column: 1; }
+  .fight-result:not([data-how="won"]) > * { grid-column: 1 / -1; }
+  .prize { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+  .result-title { font-size: 2.2rem; }
+  .result-face { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fight-result:not([hidden]) .prize .gear-coin { animation: coin-turn 0.9s 0.15s ease-out backwards; }
+}
 
 /* ---------- on the ride: the same game in a dialog over the scene (app.ts) ---------- */
 html.is-held { overflow: hidden; } /* touch scrolls natively: the ride must not move under the dialog */
@@ -224,7 +259,7 @@ html.is-held { overflow: hidden; } /* touch scrolls natively: the ride must not 
   background: linear-gradient(#251c4a, #3a2659 40%, #5e3164 80%, #8e4263);
   box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.85);
 }
-.td-shell .arena { --arena-top: 5rem; --arena-chrome: 14.5rem; margin-inline: auto; }
+.td-shell .arena { --arena-top: 5rem; --arena-chrome: 15.25rem; margin-inline: auto; }
 /* the way back stays in reach, however far the dialog scrolls */
 .td-bar {
   position: sticky;
@@ -242,16 +277,17 @@ html.is-held { overflow: hidden; } /* touch scrolls natively: the ride must not 
 .td-close { gap: 0.6rem; background: var(--color-ink); color: var(--color-fg); }
 .td-close:hover { border-color: var(--color-fg); }
 .td-close svg { width: 0.7rem; height: 0.7rem; }
-@media (pointer: coarse) { .td-shell .arena { --arena-chrome: 25.5rem; } }
+@media (pointer: coarse) { .td-shell .arena { --arena-chrome: 26.25rem; } }
 @media (max-width: 40rem) {
   .td-shell { width: 100%; min-height: 100%; align-content: start; margin: 0; border: 0; border-radius: 0; }
-  .td-bar { border-radius: 0; }
+  .td-bar { gap: 0.5rem; border-radius: 0; }
+  .td-close { padding-inline: 1rem; white-space: nowrap; }
 }
 /* a phone upright: the controls at the bottom of the screen, under the thumbs */
 @media (pointer: coarse) and (max-width: 40rem) {
-  .td-shell .arena { grid-template-rows: auto auto auto auto minmax(0, 1fr); min-height: calc(100svh - 4.3rem - 2 * var(--td-pad)); }
-  .td-shell .fight-pad-move { grid-template-columns: repeat(2, clamp(3.25rem, 16vw, 4.25rem)); }
-  .td-shell .fight-pad-hit { grid-template-columns: repeat(3, clamp(3.25rem, 15.5vw, 4rem)); }
+  .td-shell .arena { grid-template-rows: auto auto auto minmax(0, 1fr); width: 100%; min-height: calc(100svh - 4.3rem - 2 * var(--td-pad)); }
+  .td-shell .fight-pad-move { grid-template-columns: repeat(2, minmax(0, clamp(3.25rem, 16vw, 4.25rem))); }
+  .td-shell .fight-pad-hit { grid-template-columns: repeat(3, minmax(0, clamp(3.25rem, 15.5vw, 4rem))); }
   .td-shell .pad-btn { min-height: clamp(3.25rem, 8.5svh, 4.75rem); }
 }
 /* on its side there is no height to spare: the bar scrolls away */
