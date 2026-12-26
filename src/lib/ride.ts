@@ -3,12 +3,14 @@ import { slugify, type PortfolioData } from "./strapi";
 import { resolveImage } from "./images";
 import { pad, whatsappHref, workOrder } from "./site";
 import { MAP_H, MAP_W, cityFile } from "./citymap";
+import { levels, type Level } from "./levels";
 
 /**
  * The home page is one ride through Jakarta at dusk. Each chapter is one stop:
  * start, school and jobs in order (the experience), then the projects at two
  * stops of their own (client work at the office, and side projects), the
- * workshop and the parking.
+ * workshop, the stage (Tanding: a fighting game in five levels), the parking
+ * (contact), and the lights where a last race starts (Kejar senja, a game).
  */
 
 export type Sign =
@@ -19,11 +21,14 @@ export type Sign =
   | { type: "screen" | "halte"; shots: { title: string; image?: ImageMetadata | string; href: string }[] }
   /** names of the tools shown on the engine and on the body (Workshop.astro) */
   | { type: "garage"; back: string[]; front: string[] }
-  | { type: "parking" };
+  | { type: "panggung" }
+  | { type: "parking" }
+  /** traffic lights and the sign for the finish: where Kejar senja starts */
+  | { type: "lights" };
 
 export interface Chapter {
   id: string;
-  kind: "intro" | "edu" | "job" | "projects" | "garage" | "park";
+  kind: "intro" | "edu" | "job" | "projects" | "garage" | "panggung" | "park" | "senja";
   /** Timeline label (two lines) */
   tl: [string, string];
   kicker: string;
@@ -37,6 +42,8 @@ export interface Chapter {
   cards?: { id: string; no: string; title: string; category: string; image?: ImageMetadata | string; tech: string[]; href: string; role?: string; blurb?: string }[];
   /** client work: the pixel city map, with a pin (percent) for each card, in card order */
   map?: { src: string; w: number; h: number; pins: ({ x: number; y: number } | undefined)[] };
+  /** Tanding: its levels, on the stage and as cards to pick from */
+  levels?: Level[];
   sign: Sign;
 }
 
@@ -55,8 +62,6 @@ function shortName(name: string) {
   if (paren) return paren[1];
   return name.replace(/^PT\s+/i, "").replace(/\s+(Group\s+)?Asia$/i, "").replace(/\.id$/i, "");
 }
-
-const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 export function buildChapters(data: PortfolioData): Chapter[] {
   const p = data.personalInfo;
@@ -79,7 +84,7 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     kicker: kicker(`${p.location}`),
     heading: p.name,
     sub: `${p.title}. Fast up front, solid under the hood.`,
-    body: "Hop on: an evening ride across Jakarta, where every stop is a chapter of my work.",
+    body: "Hop on: an evening ride across Jakarta, where every stop is a chapter of my work. Stop to read, and the city lights up.",
     sign: { type: "none" },
   });
 
@@ -159,6 +164,18 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     },
   });
 
+  // a fighting game (src/scripts/fight.ts): a level opens when the one before it is beaten
+  out.push({
+    id: "tanding",
+    kind: "panggung",
+    tl: ["Boss fight", "Tanding"],
+    kicker: kicker("Panggung · Five levels"),
+    heading: "Tanding",
+    sub: "Five everyday enemies of Jakarta. Beat one to unlock the next, and take what you win along.",
+    levels,
+    sign: { type: "panggung" },
+  });
+
   out.push({
     id: "contact",
     kind: "park",
@@ -173,6 +190,18 @@ export function buildChapters(data: PortfolioData): Chapter[] {
       { label: "GitHub ↗", href: p.github, external: true },
     ],
     sign: { type: "parking" },
+  });
+
+  // the game after the last stop (src/scripts/senja.ts): to the finish, before the sun is down
+  out.push({
+    id: "kejar-senja",
+    kind: "senja",
+    tl: ["Last race", "Kejar senja"],
+    kicker: kicker("Lampu merah · The last race"),
+    heading: "Kejar senja",
+    sub: "Chase the sunset: 3 km of jammed road to the finish, and the sun is your clock.",
+    body: "Change lanes with ↑ ↓, the wheel or a swipe. Slip through a tight gap and the sun waits 3 seconds. Hit a bumper and you start again.",
+    sign: { type: "lights" },
   });
 
   return out;

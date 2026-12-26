@@ -1,0 +1,27 @@
+---
+/**
+ * One of Tanding's five as a picture: standing, beaten (once its holder has .is-ko) and as a
+ * shadow with eyes (while its level is locked, .is-locked): src/scripts/progress.ts sets
+ * both. Sized in the game's own pixels (--px, set where it is used), so that they keep
+ * their sizes to each other.
+ */
+import type { LevelId } from "@/lib/levels";
+import { sprites } from "@/lib/pixelsvg";
+import { tileUrl } from "@/lib/scene";
+import "@/styles/boss.css";
+
+interface Props {
+  id: LevelId;
+}
+const { id } = Astro.props;
+const { up, down, shade } = sprites[id];
+const poses = [
+  { cls: "is-up", s: up, src: tileUrl(`boss-${id}`) },
+  { cls: "is-down", s: down, src: tileUrl(`boss-${id}-down`) },
+  { cls: "is-shade", s: shade, src: tileUrl(`boss-${id}-shade`) },
+];
+---
+
+<span class="boss-art" style={`--w:${up.w}`}>
+  {poses.map(({ cls, s, src }) => <img class:list={["boss-img", cls]} src={src} width={s.w} height={s.h} alt="" loading="lazy" decoding="async" style={`--w:${s.w};--foot:${s.foot}`} />)}
+</span>

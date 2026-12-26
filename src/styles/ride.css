@@ -11,7 +11,8 @@
    out on the CPU for every frame, which halved the frame rate on phones.
    ===================================================================== */
 
-.ride { position: relative; --kerb: 23svh; } /* road height; the stage is 100svh tall */
+/* road height, and how much of it Kejar senja adds below (senja.ts); the stage is 100svh tall */
+.ride { position: relative; --kerb: 23svh; --lift: 24svh; }
 
 /* The header tucks away while you ride on (ride.ts), so the reading window
    can use its room; keyboard focus always brings it back. */
@@ -27,6 +28,7 @@
   background: linear-gradient(#251c4a 0%, #3c275c 26%, #6a3566 46%, #a44a63 60%, #d86a5a 70%, #f59a62 76%, #ffc07a 80%);
 }
 
+.ride-world { position: absolute; inset: 0; }
 .ride-content { position: relative; z-index: 1; margin-top: -100svh; }
 
 /* ---------- sky ---------- */
@@ -134,6 +136,49 @@ html:is([data-weather="drizzle"], [data-weather="rain"], [data-weather="storm"])
 html[data-weather="drizzle"] .wet { opacity: 0.55; }
 @keyframes wet-in { from { opacity: 0; } }
 
+/* ---------- Jakarta grows with the career (src/lib/city.ts, Scene.astro) ----------
+   Behind each stop, a piece of the city of its year: the elevated railway going up,
+   then its trains, then the towers. ride.ts moves each piece (at --era-f of the road's
+   speed, in front of the mid blocks), stands the rails on their piers and runs the
+   trains. A stop's building lights up, floor by floor, once you stop there to read.
+   Bitmaps moved by transform only; the lights are a clip that steps up, once. */
+/* a stop's piece starts at the screen's left edge when you are at it: its building stands
+   left of the stop's own, which is never wider than from 40% of the screen to 85% */
+.era { position: absolute; left: 0; bottom: var(--kerb); width: 100%; height: 24%; --era-x: 0; pointer-events: none; }
+.era-piece {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--era-f) * 100vw);
+  transform: translate3d(calc((var(--era-x) + var(--k) * var(--era-f)) * 100vw), 0, 0);
+}
+/* A piece's drawings load as it comes near (ride.ts), and the lights after the first view: all ten
+   at once would hold that up. The rails stay out of sight until ride.ts has laid them on their piers. */
+html.js .ride:not(.is-static) .era-piece:not(.is-near) :is(.era-tower, .era-lights, [data-rail]),
+html.js .ride:not(.is-static) .era:not(.is-ahead) .era-piece:not(.is-lit) .era-lights { background-image: none !important; }
+html.js .ride:not(.is-static) .era:not(.is-laid) [data-rail] { visibility: hidden; }
+.era-piece > * { position: absolute; bottom: 0; height: 100%; background-size: 100% 100%; background-repeat: no-repeat; }
+.era-tower { left: calc(var(--tx) * 100%); height: calc(var(--h) / 420 * 100%); aspect-ratio: var(--w) / var(--h); translate: calc(var(--cx) * -100%) 0; }
+.era-lights { position: absolute; inset: 0; background-size: 100% 100%; visibility: hidden; clip-path: inset(100% 0 0); }
+.era-piece.is-lit .era-lights { visibility: visible; animation: era-lit 1.5s steps(12) forwards; }
+.era-piece.is-done .era-lights, .ride.is-paused .era-piece.is-lit .era-lights { clip-path: none; animation: none; }
+@keyframes era-lit { to { clip-path: inset(0 0 0); } }
+.era-rail { left: calc(var(--from) * 100%); width: calc((var(--to) - var(--from)) * 100%); background-size: auto 100%; background-repeat: repeat-x; }
+.era-launcher { left: calc(var(--from) * 100%); aspect-ratio: var(--launcher-r); translate: var(--launcher-at) 0; }
+.era-station { left: calc(var(--from) * 100%); aspect-ratio: var(--station-r); }
+/* on the parapet; they run in the live ride only */
+.era-train {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--deck) - 0.25%);
+  height: var(--train-h);
+  aspect-ratio: var(--train-r);
+  background-size: 100% 100%;
+  visibility: hidden;
+}
+.ride.is-live .era-piece, .ride.is-live .era-train { will-change: transform; }
+/* without the ride: the first two pieces, where the line is coming */
+html:not(.js) .era-piece:nth-child(n + 3), .ride.is-static .era-piece:nth-child(n + 3) { display: none; }
+
 /* ---------- real-world scale ----------
    The scooter svg is 2.47 m wide (Sprint wheelbase 1.34 m = 195 units), so
    --m is one metre in px on the rider's lane. Traffic and roadside things are
@@ -214,11 +259,33 @@ html[data-weather="drizzle"] .wet { opacity: 0.55; }
 .stop-shop { --w: 7.6; }
 .stop-tower { --w: 6; }
 .stop-garage { --w: 7.2; }
+.stop-panggung { --w: 9.5; }
 .stop-park { --w: 7.8; }
+.stop-lights { --w: 5.65; }
 /* an office is too tall for the screen: above its podium (38%) it fades into the night */
 .stop-tower .stop-art { mask-image: linear-gradient(to top, #000 38.5%, transparent 92%); }
 .svg-sign { font-family: var(--font-sans); font-weight: 700; letter-spacing: 0.01em; }
 .svg-mono { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.06em; }
+
+/* Tanding's stage (Panggung.astro): the five stand on its deck, a game pixel 3.75 cm; no light on the locked ones */
+.pg-frame { position: relative; --px: calc(0.0375 * var(--mk)); }
+.pg-boss { position: absolute; width: 0; height: 0; pointer-events: auto; cursor: pointer; }
+html.js .spot.is-locked { opacity: 0.02; }
+
+/* the lights where Kejar senja starts: green, and red while the game counts down (senja.ts) */
+.stop-lights { --stop: 0; --go: 1; }
+.stop-lights[data-lights="stop"] { --stop: 1; --go: 0; }
+.lights-lamp { opacity: calc(0.16 + 0.84 * var(--on)); }
+.lights-glow { opacity: var(--on); }
+.lights-count { opacity: var(--stop); }
+/* its zebra crossing lies on the road, from the kerb to the bottom of the game's wider one */
+.zebra {
+  position: absolute;
+  top: calc(100% + 0.09 * var(--kerb) - 1.4svh);
+  left: calc(-35vw + 2.5 * var(--m));
+  width: calc(4.3 * var(--m));
+  height: calc(0.91 * var(--kerb) + var(--lift));
+}
 
 /* the client work's layar tancap: on its screen, the project chosen on the city map */
 .screen-frame { position: relative; width: calc(7.5 * var(--mk)); aspect-ratio: 300 / 140; }
@@ -295,16 +362,22 @@ html[data-weather="drizzle"] .wet { opacity: 0.55; }
 /* ---------- traffic in the far lane ---------- */
 .traffic { position: absolute; inset: 0; pointer-events: none; }
 .car { position: absolute; left: 0; bottom: 12.5%; will-change: transform; }
-/* every car svg is 2.5 m tall (Traffic.astro), the far lane is a little further back */
-.car svg { display: block; width: auto; height: calc(2.5 * var(--m) * 0.92); }
+/* every picture is 2.5 m tall (src/lib/vehicles.ts), the far lane is a little further back */
+.car svg { display: block; width: auto; height: calc(2.5 * var(--m) * 0.92); overflow: visible; }
+.car.is-bike { margin-bottom: calc(-0.12 * var(--m)); } /* on the near side of the lane */
+/* the tail lamps of a car that brakes (traffic.ts) */
+.brake { position: absolute; width: calc(0.8 * var(--m)); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, rgb(255 120 96 / 0.95), rgb(255 68 56 / 0.5) 35%, transparent); opacity: 0; transition: opacity 0.18s; }
+.is-braking > .brake { opacity: 1; }
 html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 
 /* ---------- the rider's poses (set per stop by ride.ts, only while parked) ---------- */
 .scooter .arm, .scooter .head-off, .scooter .grad-cap, .scooter .rack-helmet { display: none; }
 .scooter [data-arm="ride"] { display: inline; }
-:is(.ride, .roadside).is-idle:is([data-pose="wave"], [data-pose="point"], [data-pose="wrench"]) .scooter [data-arm="ride"] { display: none; }
+:is(.ride, .roadside).is-idle:is([data-pose="wave"], [data-pose="point"], [data-pose="wrench"], [data-pose="fist"], [data-pose="ouch"]) .scooter [data-arm="ride"] { display: none; }
 :is(.ride, .roadside).is-idle[data-pose="wave"] .scooter [data-arm="wave"],
 :is(.ride, .roadside).is-idle[data-pose="point"] .scooter [data-arm="point"],
+:is(.ride, .roadside).is-idle[data-pose="fist"] .scooter [data-arm="fist"],
+:is(.ride, .roadside).is-idle[data-pose="ouch"] .scooter [data-arm="ouch"],
 :is(.ride, .roadside).is-idle[data-pose="wrench"] .scooter [data-arm="wrench"] { display: inline; }
 :is(.ride, .roadside).is-idle[data-pose="wave"] .scooter .head-on { display: none; }
 :is(.ride, .roadside).is-idle[data-pose="wave"] .scooter :is(.head-off, .rack-helmet) { display: inline; }
@@ -376,6 +449,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
   [data-arm="wave"] .forearm { transform-box: view-box; transform-origin: 187px 38px; animation: wave 0.5s ease-in-out infinite alternate; }
   [data-arm="wrench"] .forearm { transform-box: view-box; transform-origin: 186px 36px; animation: twist 0.7s ease-in-out infinite alternate; }
+  [data-arm="fist"] .forearm { transform-box: view-box; transform-origin: 195px 39px; animation: pump 0.45s ease-in-out infinite alternate; }
   .tassel { transform-box: view-box; transform-origin: 172px -14px; animation: sway 1.2s ease-in-out infinite alternate; }
   .ride.is-revving .scooter { animation: engine-rev 0.09s linear infinite; }
   .head-glow { animation: beam-flicker 2.4s ease-in-out infinite; }
@@ -395,10 +469,11 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   .receipt { transform-box: fill-box; transform-origin: bottom; animation: print 2.2s ease-out infinite; }
   .neon-blink { animation: blink-on 1.6s steps(1) infinite; }
   .code-blink { animation: blink-on 2.8s steps(1) infinite; }
-  .spot { opacity: 0; }
-  .is-here .spot { animation: spot-on 0.01s 0.15s forwards; }
-  .is-here .spot:nth-child(2) { animation-delay: 0.4s; }
-  .is-here .spot:nth-child(3) { animation-delay: 0.65s; }
+  /* the stage lights come on one by one, and the five shift about */
+  .spot { opacity: 0.02; }
+  .is-here .spot:not(.is-locked) { animation: spot-on 0.01s calc(0.2s + var(--i) * 0.28s) forwards; }
+  .ride.is-paused .spot:not(.is-locked) { animation: none; opacity: 0.2; }
+  .is-here .pg-boss .is-up { animation: boss-bob 1.1s calc(var(--i) * -0.4s) step-end infinite; }
   .needle { transform-box: view-box; transform-origin: 320px 256px; animation: needle 1.8s ease-in-out infinite alternate; }
   .stop-garage .neon { opacity: 0.15; }
   .is-here .stop-garage .neon { animation: neon-on 1.4s forwards, neon-hum 3s 1.4s infinite; }
@@ -423,6 +498,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
 @keyframes wave { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
 @keyframes twist { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+@keyframes pump { from { transform: rotate(5deg); } to { transform: rotate(-3deg) translateY(-4px); } }
 @keyframes sway { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
 @keyframes engine-rev { 0%, 100% { translate: 0 0; } 50% { translate: 0.6px -1.4px; } }
 @keyframes bump { from { translate: 0 0; } to { translate: 0 -1.5px; } }
@@ -440,6 +516,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 @keyframes print { 0% { transform: scaleY(0.15); } 70%, 100% { transform: scaleY(1); } }
 @keyframes blink-on { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0.25; } }
 @keyframes spot-on { to { opacity: 0.2; } }
+@keyframes boss-bob { 0% { translate: -50% 0; } 50% { translate: -50% calc(-1 * var(--px)); } }
 @keyframes needle { from { transform: rotate(-30deg); } to { transform: rotate(40deg); } }
 @keyframes ws-spin { to { transform: rotate(360deg); } }
 @keyframes ws-spark { 0%, 45% { opacity: 1; } 46%, 60% { opacity: 0; } 61%, 80% { opacity: 1; scale: 0.8; } 81%, 100% { opacity: 0; } }
@@ -480,7 +557,9 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 .chapter[data-kind="edu"] { --accent: var(--color-data); }
 .chapter[data-kind="projects"] { --accent: #ff9b7a; }
 .chapter[data-kind="garage"] { --accent: #ffa8c8; }
+.chapter[data-kind="panggung"] { --accent: #ff8a5c; }
 .chapter[data-kind="park"] { --accent: #c3b4ff; }
+.chapter[data-kind="senja"] { --accent: #ffc47a; }
 .chapter :is(a, button, .chapter-side) { pointer-events: auto; }
 .chapter-inner { display: grid; gap: 2rem; align-items: start; }
 .chapter-main { display: grid; justify-items: start; gap: 1.1rem; }
@@ -493,7 +572,7 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   /* a job's list gets half the page, so its longest one fits a laptop window */
   .chapter[data-kind="job"] .chapter-side { grid-column: 7 / span 6; }
   /* the toolkit is long: a wide panel keeps all of it in the window at the stop */
-  .chapter[data-kind="garage"] .chapter-main { grid-column: 1 / span 5; }
+  .chapter:is([data-kind="garage"], [data-kind="panggung"]) .chapter-main { grid-column: 1 / span 5; }
   .chapter[data-kind="garage"] .ch-title { font-size: clamp(2.6rem, min(1.6rem + 4.4vw, 15svh), 6.1rem); }
   .chapter-side-wide { grid-column: 6 / span 7; padding-top: 0; }
   .chapter[data-kind="projects"] .chapter-main { grid-column: 1 / span 5; }
@@ -503,6 +582,15 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 .chapter-side.is-low { display: grid; justify-items: start; gap: 1rem; }
 /* the few free-floating labels keep a soft dusk shadow */
 .chapter .label { color: #f3dccf; text-shadow: 0 1px 2px rgb(30 12 40 / 0.9), 0 0 18px rgb(30 12 40 / 0.85); }
+
+/* Kejar senja: a game, so only with JS, and parked for those who ask for less motion */
+.senja-how { max-width: min(100%, 28rem); }
+.senja-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .senja-how, .senja-go { display: none; }
+  .senja-still { display: block; }
+}
+html:not(.js) .chapter[data-kind="senja"] { display: none; }
 
 /* client work: a pixel-art city map in a game-like panel, a numbered pin on
    each building; the chosen project shows on the dossier card and the screen */
@@ -618,6 +706,86 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
   .chapter[data-kind="projects"] .cap-sub { display: none; }
 }
 
+/* Tanding: a card per level, each one link that starts it, and on the seam to
+   the next card a coin with what a win gives. The picture takes what the window's
+   height leaves over the text (--px: one of the game's pixels), and never more
+   than the card is wide. */
+.picks { --gap: clamp(0.4rem, 0.2rem + 0.6vw, 0.9rem); --coin: clamp(1.5rem, 1.1rem + 1vw, 2.5rem); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.picks li { position: relative; z-index: calc(20 - var(--i)); container-type: inline-size; } /* a coin lies over the card after it */
+.pick {
+  --pad: 0.45rem;
+  --px: clamp(0.8px, min((45.9svh - 15.4rem) / 62, (100cqi - 2 * var(--pad)) / 57), 3px);
+  position: relative;
+  display: grid;
+  grid-template: auto 1fr auto auto / minmax(0, 1fr);
+  gap: 0.6rem;
+  height: 100%;
+  padding: var(--pad) var(--pad) 0.6rem;
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--card-shadow);
+  transition: translate 0.2s var(--ease-out-quint), box-shadow 0.2s;
+}
+.pick:hover { translate: 0 -3px; box-shadow: var(--card-shadow), 0 0 0 3px color-mix(in oklab, var(--boss) 70%, transparent); }
+.pick:focus-visible { outline: 2px solid var(--color-data); outline-offset: 3px; }
+.pick-face { height: calc(64 * var(--px)); }
+.pick-text { display: grid; align-content: start; gap: 0.2rem; padding-inline: 0.3rem; }
+.pick-name { font: 600 clamp(1rem, 0.7rem + 0.6vw, 1.3rem)/1.1 var(--font-display); letter-spacing: -0.02em; }
+.pick-what { font-size: 0.8125rem; line-height: 1.3; color: #6a4a62; }
+.pick-win { padding-inline: 0.3rem; font-weight: 600; font-size: 0.75rem; line-height: 1.3; color: #8a3f62; }
+.pick .gear-coin { position: absolute; top: calc(var(--pad) + 64 * var(--px)); right: calc(var(--gap) / -2); translate: 50% -62%; }
+.pick-go { justify-self: start; margin-inline: 0.3rem; padding: 0.4rem 0.85rem; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 0.875rem/1.1 var(--font-sans); white-space: nowrap; transition: background-color 0.15s; }
+.pick:hover .pick-go { background: #b0432c; }
+@container (max-width: 7rem) { .pick-go { margin-inline: 0.1rem; padding-inline: 0.65rem; font-size: 0.8125rem; } }
+@container (max-width: 6rem) { .pick-go { padding-inline: 0.4rem; font-size: 0.75rem; } html.js .is-locked .pick-go .go-locked { gap: 0.3em; } }
+.pick .boss-ko { top: 0.85rem; right: 0.75rem; background: rgb(255 244 230 / 0.94); font-size: 0.95rem; }
+/* locked: no light on it yet */
+html.js .pick.is-locked { background: #d9c8ca; cursor: not-allowed; }
+html.js .pick.is-locked:hover { translate: none; box-shadow: var(--card-shadow); }
+html.js .is-locked :is(.pick-what, .pick-win) { color: #5a4358; }
+html.js .is-locked .pick-text .level-no { color: #6b2b49; }
+html.js .is-locked .pick-go { background: transparent; box-shadow: inset 0 0 0 1.5px rgb(42 23 48 / 0.45); color: #4a3550; }
+@media (prefers-reduced-motion: no-preference) {
+  .pick:is(:hover, :focus-visible) .is-up { animation: boss-bob 0.5s step-end infinite; }
+}
+/* a phone: all five across, the text down to the name */
+@media (max-width: 39.99rem) {
+  .chapter[data-kind="panggung"] .cap-sub { display: none; }
+  .pick { --pad: 0.25rem; gap: 0.35rem; padding-bottom: 0.4rem; border-radius: 0.8rem; }
+  .pick-face { border-radius: 0.6rem; }
+  .pick-text { padding-inline: 0.1rem; text-align: center; }
+  .pick .level-no { font-size: 0.625rem; letter-spacing: 0.02em; }
+  .pick-name { font-size: clamp(0.7rem, 21cqi, 0.8125rem); }
+  .pick-go { justify-self: stretch; margin-inline: 0; padding: 0.4rem 0.2rem; font-size: 0.75rem; text-align: center; }
+  .pick .boss-ko { top: 0.5rem; right: 0.35rem; font-size: 0.75rem; border-width: 2px; }
+}
+/* a tablet upright: under the heading; the rules only where there is height for them too */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (min-height: 47.01rem) {
+  .pick { --px: clamp(0.8px, min((47.5svh - 27rem) / 64, (100cqi - 2 * var(--pad)) / 57), 3px); }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) and (min-height: 47.01rem) and (max-height: 69.99rem) {
+  .chapter[data-kind="panggung"] .cap-sub { display: none; }
+  .pick { --px: clamp(0.8px, min((47.5svh - 21.5rem) / 64, (100cqi - 2 * var(--pad)) / 57), 3px); }
+}
+/* a low window (a phone on its side): beside the heading */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 47rem), (min-width: 30rem) and (max-width: 63.99rem) and (max-height: 30rem) {
+  .chapter[data-kind="panggung"] .chapter-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
+  .chapter[data-kind="panggung"] .cap-sub { display: none; }
+  .pick { --px: clamp(0.8px, min((47.5svh - 11.5rem) / 64, (100cqi - 2 * var(--pad)) / 57), 3px); }
+}
+@media (min-width: 30rem) and (max-width: 63.99rem) and (max-height: 30rem) {
+  .pick { --px: clamp(0.8px, min((50svh - 8.5rem) / 64, (100cqi - 2 * var(--pad)) / 57), 2px); gap: 0.3rem; padding-bottom: 0.45rem; }
+  .pick .level-no { display: none; }
+  .pick .boss-ko { top: 0.5rem; right: 0.4rem; font-size: 0.75rem; border-width: 2px; }
+}
+@media (max-width: 39.99rem), (max-width: 63.99rem) and (max-height: 30rem) {
+  .pick { grid-template-rows: auto 1fr auto; }
+  .pick-win { display: contents; }
+  :is(.pick-what, .pick-gives, .pick .go-word) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 /* lettering sizes (the look is .lettering in comic.css) */
 .ch-name, .ch-years, .ch-title { margin-block: 0.08em 0.12em; }
 .ch-name {
@@ -666,6 +834,9 @@ html:not(.js) .traffic, .ride.is-static .traffic { display: none; }
 .trip-stats dt { font: 500 0.6875rem/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: #6a4a62; }
 .trip-stats dd { margin-top: 0.15rem; font: 600 clamp(1rem, 0.85rem + 0.7vw, 1.4rem)/1.15 var(--font-display); }
 .trip .cap-actions { margin: 0; gap: 0.5rem; }
+.trip-city { display: flex; align-items: flex-end; gap: 5px; }
+.trip-city .city-glyph { width: 10px; height: calc(4px + var(--gh) * 18px); }
+.trip-note { font-size: 0.875rem; line-height: 1.4; color: var(--color-dim); }
 .trip-close {
   position: absolute;
   top: 0.75rem;
@@ -749,6 +920,9 @@ body:has(.trip:not([hidden])) .hud-right { opacity: 0; visibility: hidden; }
   box-shadow: 0 0 12px var(--color-lamp);
 }
 .hud-timeline ol { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: 0.75rem; }
+.hud-timeline li { position: relative; }
+/* each stop's building, standing on the line: it lights up with the city (ride.ts) */
+.tl-city { position: absolute; left: 50%; bottom: calc(100% + 0.75rem); translate: -50% 0; }
 .hud-timeline a {
   display: block;
   padding: 0 0.25rem;
@@ -759,6 +933,25 @@ body:has(.trip:not([hidden])) .hud-right { opacity: 0; visibility: hidden; }
 }
 .hud-timeline a:hover, .hud-timeline a[aria-current] { color: var(--color-fg); }
 .hud-timeline a[aria-current] span:last-child { font-weight: 700; }
+
+/* the city's buildings, small: in the HUD and on the trip card */
+.city-glyph {
+  display: block;
+  width: 7px;
+  height: calc(3px + var(--gh) * 13px);
+  border-radius: 1px 1px 0 0;
+  background: #4d3656;
+  transform-origin: 50% 100%;
+}
+.city-glyph.is-lit { background: repeating-linear-gradient(#ffc777 0 2px, #9a5a3a 2px 3px); box-shadow: 0 0 6px rgb(255 199 119 / 0.55); }
+@media (prefers-reduced-motion: no-preference) { .city-glyph.is-new { animation: glyph-pop 0.7s ease-out; } }
+@keyframes glyph-pop { 35% { transform: scale(1.6); } }
+/* one line on any phone: the stop's name gives way (an ellipsis) before the count or the lit chip do */
+.hud-mini > .label { display: flex; align-items: center; gap: 0.45em; min-width: 0; white-space: nowrap; }
+.hud-mini [data-mini-label] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mini-lit { flex: none; display: none; align-items: flex-end; gap: 0.3rem; margin-left: 0.2rem; }
+.mini-lit .city-glyph { width: 6px; }
+.hud.has-lit .mini-lit { display: inline-flex; }
 
 .hud-mini {
   display: flex;
@@ -797,15 +990,16 @@ html:not(.js) .sign-slot:not(:first-child),
 
 /* ---------- small screens ---------- */
 @media (max-width: 63.99rem) {
-  .ride { --sw: clamp(84px, min(36vw, 18.5svh), 220px); --kerb: 27svh; }
+  .ride { --sw: clamp(84px, min(36vw, 18.5svh), 220px); --kerb: 27svh; --lift: 15svh; }
   .scooter-wrap { bottom: 11%; left: 3vw; }
   .layer.lane { bottom: 16%; }
   .speedo { width: 76px; }
   .hud-right { bottom: 5.25rem; }
   .sign-slot { --sign-x: 0.25; }
   /* the wide buildings fill a phone screen: centre them in it */
-  :is(.stop-gate, .stop-warehouse, .stop-shop, .stop-garage, .stop-park) { margin-left: calc(26vw - var(--w) * var(--mk) / 2); }
+  :is(.stop-gate, .stop-warehouse, .stop-shop, .stop-garage, .stop-panggung, .stop-park, .stop-lights) { margin-left: calc(26vw - var(--w) * var(--mk) / 2); }
   .car { bottom: 19%; }
+  .zebra { left: calc(-22vw + 2.5 * var(--m)); }
 }
 
 /* =====================================================================
@@ -862,7 +1056,8 @@ html:not(.js) .sign-slot:not(:first-child),
     height: var(--win-b);
     --head: var(--header-h); /* the text fades out under the header, while it is there */
     overflow: clip;
-    mask-image: linear-gradient(transparent var(--head), #000 calc(var(--head) + 1.1rem), #000 92%, transparent 100%);
+    --soft: 1.1rem;
+    mask-image: linear-gradient(transparent var(--head), #000 calc(var(--head) + var(--soft)), #000 92%, transparent 100%);
   }
   html.js .ride.is-tucked .ride-window { --head: 0px; }
   html.js .ride-track { position: relative; transform: translate3d(0, var(--header-h), 0); will-change: transform; } /* then ride.ts */
@@ -883,6 +1078,28 @@ html:not(.js) .sign-slot:not(:first-child),
   html.js .dossiers { display: none; }
   html.js .citymap { width: min(100%, 36rem, calc((0.92 * var(--win-b) - 4svh - 3.6rem - 1.2rem - clamp(4.5rem, 1rem + 12vw, 8rem)) * 352 / 282)); margin-inline: auto; }
 }
-@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) and (max-height: 45rem) {
+/* The opening on a phone: name, title and Start button on the first screen, clear of the
+   window's soft edges. Its card shows only where there is height for it (upright, the name
+   takes two lines), a short phone sets things closer together, and on a phone on its side
+   the button sits beside the title. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) and (max-height: 45rem),
+  (prefers-reduced-motion: no-preference) and (max-width: 37.49rem) and (max-height: 56rem) {
   html.js .chapter[data-kind="intro"] .cap-body { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) and (max-height: 43.5rem) {
+  html.js .ride-window { --soft: 0.4rem; }
+  html.js .chapter[data-kind="intro"] { padding-top: 0.5rem; }
+  html.js .chapter[data-kind="intro"] .chapter-main { gap: 0.6rem; }
+  html.js .chapter[data-kind="intro"] .chapter-inner { gap: 0.85rem; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) and (max-height: 39.99rem) {
+  html.js .chapter[data-kind="intro"] { padding-top: 0.35rem; }
+  html.js .chapter[data-kind="intro"] .cap-tag { display: none; }
+  html.js .chapter[data-kind="intro"] .chapter-inner { gap: 0.65rem; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 37.5rem) and (max-width: 63.99rem) and (max-height: 30rem) {
+  html.js .chapter[data-kind="intro"] .chapter-inner { grid-template-columns: minmax(0, 1fr) auto; }
+  html.js .chapter[data-kind="intro"] .chapter-side { align-self: end; }
+  html.js .chapter[data-kind="intro"] .cap-sub { font-size: 1rem; }
+  html.js .chapter[data-kind="intro"] .cap-actions .label { display: none; }
 }

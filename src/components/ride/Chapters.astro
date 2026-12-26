@@ -1,13 +1,18 @@
 ---
 /**
  * The chapters, as captions: a tag (where we are), serif lettering for the
- * heading, and the text on paper cards; the projects as a grid of cards. In the live ride
- * each .pop piece pops in after the one before (--i) as the chapter scrolls
- * into the reading window (ride.ts adds .is-in). Without JS or with reduced
- * motion everything is simply there.
+ * heading, and the text on paper cards; the projects as a grid of cards,
+ * Tanding's levels as cards to play one from, and the button that starts
+ * Kejar senja. In the live ride each .pop
+ * piece pops in after the one before (--i) as the chapter scrolls into the
+ * reading window (ride.ts adds .is-in). Without JS or with reduced motion
+ * everything is simply there.
  */
+import BossArt from "@/components/BossArt.astro";
 import CopyEmail from "@/components/CopyEmail.astro";
+import GearArt from "@/components/GearArt.astro";
 import Img from "@/components/Img.astro";
+import Lock from "@/components/Lock.astro";
 import type { Chapter } from "@/lib/ride";
 import type { PortfolioData } from "@/lib/strapi";
 
@@ -90,11 +95,12 @@ const at = (i: number) => `--i:${i}`;
                   ))}
                 </div>
               )}
-              {c.body && c.kind !== "intro" && <p class="cap cap-body pop" style={at(3)}>{c.body}</p>}
+              {c.body && c.kind !== "intro" && c.kind !== "senja" && <p class="cap cap-body pop" style={at(3)}>{c.body}</p>}
 
               {c.kind === "garage" && data.skills.some((s) => s.level) && (
                 <p class="label pop" style={at(3)}>Shift lights = self-rated, 5 is redline</p>
               )}
+              {c.levels && <p class="label js-only pop" style={at(3)} data-ko-count role="status">0 of {c.levels.length} beaten</p>}
             </div>
 
             {c.kind === "intro" && (
@@ -175,6 +181,20 @@ const at = (i: number) => `--i:${i}`;
               </div>
             )}
 
+            {/* Kejar senja: played right here, in the scene (app.ts, senja.ts) */}
+            {c.kind === "senja" && (
+              <div class="chapter-side is-low">
+                <p class="cap cap-body senja-how pop" style={at(3)}>{c.body}</p>
+                <div class="cap-actions senja-go pop" style={at(4)}>
+                  <button type="button" class="btn btn-primary" data-senja-start aria-haspopup="dialog">
+                    <span data-senja-label>Start the race</span> <span class="arrow" aria-hidden="true">→</span>
+                  </button>
+                  <span class="label" data-senja-best hidden></span>
+                </div>
+                <p class="cap cap-body senja-still">A small game to end on. It moves a lot, so it stays parked while your device asks for less motion.</p>
+              </div>
+            )}
+
             {c.kind === "park" && (
               <div class="chapter-side is-low">
                 {c.kind === "park" && <a href={`mailto:${p.email}`} class="cap cap-email pop" style={at(3)}>{p.email}</a>}
@@ -196,6 +216,37 @@ const at = (i: number) => `--i:${i}`;
                     <li class="cap pop" style={at(4 + j)}>{it}</li>
                   ))}
                 </ul>
+              </div>
+            )}
+
+            {/* Tanding: a card per level, and on the way to the next one what a win gives; picking
+                one starts it over the ride (app.ts), or without JS goes to its place on /tanding/ */}
+            {c.levels && (
+              <div class="chapter-side chapter-side-wide">
+                <ol class="picks" aria-label="The levels">
+                  {c.levels.map((l, j, all) => (
+                    <li class="pop" style={at(3 + j)}>
+                      <a href={`/tanding/#${l.id}`} class:list={["pick", { "is-locked": j > 0 }]} data-fight={l.id} data-boss={l.id} data-after={all[j - 1]?.id} style={`--boss:${l.color}`}>
+                        <span class="pick-face boss-spot"><BossArt id={l.id} /></span>
+                        <span class="pick-text">
+                          <span class="level-no">Level {j + 1}</span>
+                          <span class="pick-name">{l.name}</span>
+                          <span class="pick-what">{l.what}</span>
+                        </span>
+                        <span class="boss-ko" aria-hidden="true">K.O.</span>
+                        <span class="pick-win" data-gear={l.id}>
+                          <span class="gear-coin"><GearArt id={l.reward.id} /></span>
+                          <span class="pick-gives"><span class="win-to-come">Win</span><span class="win-his">Won</span>: {l.reward.name}</span>
+                        </span>
+                        <span class="pick-go">
+                          <span class="go-open">Fight <span aria-hidden="true">→</span></span>
+                          <span class="go-again">Again<span class="sr-only">, you beat it</span></span>
+                          <span class="go-locked"><Lock /><span class="go-word">Locked</span><span class="sr-only">, beat {all[j - 1]?.name} first</span></span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
               </div>
             )}
 

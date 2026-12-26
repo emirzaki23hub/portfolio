@@ -36,7 +36,7 @@
   text-shadow: none;
 }
 .cap-tag.is-small { padding-left: 0.85em; }
-.ch-km { padding: 0.3em 0.6em; border-radius: 999px; background: var(--accent); color: var(--ink); }
+.ch-km { flex: none; padding: 0.3em 0.6em; border-radius: 999px; background: var(--accent); color: var(--ink); }
 
 /* ---------- caption cards: paper, rounded, a soft evening shadow ---------- */
 .cap {

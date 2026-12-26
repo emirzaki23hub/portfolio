@@ -4,8 +4,12 @@
  * is torn down on `astro:before-swap`, so listeners never pile up.
  */
 
-import { initRide } from "./ride";
-import { initSmooth } from "./smooth";
+import senjaCss from "@/styles/senja.css?url";
+import tandingCss from "@/styles/tanding.css?url";
+import { borrowStage, initRide } from "./ride";
+import { mark, showOpened } from "./progress";
+import { bestLeft, seconds } from "./senjaTime";
+import { getLenis, initSmooth } from "./smooth";
 import { initWeather } from "./weather";
 import { initPalette } from "./palette";
 
@@ -208,10 +212,226 @@ function initFilter(): Cleanup {
   return () => buttons.forEach((b) => b.removeEventListener("click", onClick));
 }
 
+/* ---------------- The games ---------------- */
+
+/** A stylesheet that only a game needs, asked for once (the router drops it with the page). */
+function stylesheet(href: string) {
+  let css: Promise<void> | undefined;
+  return () =>
+    (css ??= new Promise<void>((ok, no) => {
+      const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href, onload: () => ok() });
+      link.onerror = () => {
+        css = undefined; // the next one asks again
+        link.remove();
+        no(new Error(href));
+      };
+      document.head.append(link);
+    }));
+}
+/** Runs fn once, as soon as el is on the screen; returns the way to call it off. */
+function onceSeen(el: Element, fn: () => void): Cleanup {
+  const io = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    fn();
+  });
+  io.observe(el);
+  return () => io.disconnect();
+}
+/** The ride holds still (ride.ts) and the page cannot scroll, while a game is on; or both again. */
+function hold(on: boolean) {
+  document.documentElement.classList.toggle("is-held", on);
+  if (on) getLenis()?.stop();
+  else getLenis()?.start();
+}
+
+/* ---------------- Tanding: the fighting game, on its page or over the ride ---------------- */
+
+function initTanding(): Cleanup {
+  mark();
+  const dlg = document.querySelector<HTMLDialogElement>("[data-tanding]");
+  const load = () => import("./fight");
+  let off: Cleanup | undefined;
+  let gone = false;
+  if (!dlg) {
+    // its own page (/tanding/): the game at once
+    if (!document.querySelector("[data-arena]")) return () => {};
+    load().then((m) => {
+      if (!gone) off = m.initFight();
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }
+
+  // On the ride: picking a level at the Tanding stop (its card, or the one on the stage) starts
+  // it right here, over the scene, which waits where it was. The game's code and styles load as
+  // its stop comes into view. Without JS a pick goes to that level on /tanding/.
+  const pickOf = (e: Event) => (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-fight]") ?? null;
+  const cards = document.querySelectorAll<HTMLAnchorElement>("a.pick[data-fight]");
+  cards.forEach((a) => a.setAttribute("aria-haspopup", "dialog"));
+  const styles = stylesheet(tandingCss);
+  // a pick asks again, and says so if it fails
+  const offNear = cards[0] ? onceSeen(cards[0], () => Promise.all([styles(), load()]).catch(() => {})) : () => {};
+  const cardOf = (id: string) => [...cards].find((a) => a.dataset.fight === id) ?? null;
+  const count = document.querySelector<HTMLElement>("[data-ko-count]");
+  let back: HTMLElement | null = null;
+  let refused = 0;
+  /** the dialog scrolls itself (never the page under it), clear of the bar that stays at its top */
+  const reveal = (el: HTMLElement) => {
+    let top = 0; // where it lies in the dialog, whatever its opening animation has moved so far
+    for (let n: HTMLElement | null = el; n && n !== dlg; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+    const bar = dlg.querySelector<HTMLElement>("[data-tanding-bar]");
+    const stuck = bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0; // on a phone's side it scrolls away
+    dlg.scrollTo({ top: Math.max(0, top - stuck - 12), behavior: reducedMotion() ? "auto" : "smooth" });
+  };
+  const open = async (pick: HTMLAnchorElement) => {
+    // not there (offline, or a newer build is live): the game's own page instead
+    const away = () => location.assign(pick.href);
+    try {
+      await styles();
+    } catch {
+      return away();
+    }
+    if (gone || dlg.open) return;
+    const id = pick.dataset.fight ?? "";
+    back = cardOf(id); // from the stage too
+    hold(true);
+    const arena = dlg.querySelector<HTMLElement>("[data-arena]");
+    if (arena) arena.hidden = false; // its frame at once; the fight as soon as its code is here
+    dlg.showModal();
+    dlg.scrollTop = 0;
+    load().then((m) => {
+      if (!gone && dlg.open && !off) off = m.initFight({ root: dlg, reveal, first: id, leave });
+    }, away);
+  };
+  /** the ride free again: now, not at the close event (it comes later), so a scroll right after works */
+  const release = () => {
+    off?.();
+    off = undefined;
+    hold(false);
+  };
+  const onClose = () => {
+    release();
+    if (back?.isConnected) back.focus({ preventScroll: true });
+    back = null;
+    showOpened();
+  };
+  const shut = () => {
+    if (!dlg.open) return;
+    dlg.close();
+    release();
+  };
+  /** the game is done: back to the levels, at the one it says (the next one, after a win) */
+  const leave = (id: string) => {
+    back = cardOf(id);
+    shut();
+  };
+  /** a locked level: its card shakes its head, and the count says which one comes first */
+  const refuse = (pick: HTMLAnchorElement) => {
+    const card = cardOf(pick.dataset.fight ?? "");
+    const first = cardOf(card?.dataset.after ?? "")?.querySelector(".pick-name")?.textContent;
+    if (count) count.textContent = `Beat ${first} first`;
+    card?.classList.remove("is-shut");
+    void card?.offsetWidth; // shake again
+    card?.classList.add("is-shut");
+    clearTimeout(refused);
+    refused = window.setTimeout(mark, 2600);
+  };
+  // capture on window: before smooth.ts (same-page links) and the router (other pages) act
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const pick = pickOf(e);
+    if (!pick) return;
+    e.preventDefault();
+    if (pick.classList.contains("is-locked")) refuse(pick);
+    else open(pick);
+  };
+  const closer = dlg.querySelector("[data-tanding-close]");
+  window.addEventListener("click", onClick, true);
+  closer?.addEventListener("click", shut);
+  dlg.addEventListener("close", onClose);
+  return () => {
+    gone = true;
+    window.removeEventListener("click", onClick, true);
+    clearTimeout(refused);
+    offNear();
+    closer?.removeEventListener("click", shut);
+    dlg.removeEventListener("close", onClose);
+    shut(); // leaving the page with the game open (a link in it): the next page starts free
+  };
+}
+
+/* ---------------- Kejar senja: the race against the sunset, at the last stop ---------------- */
+
+function initSenja(): Cleanup {
+  const dlg = document.querySelector<HTMLDialogElement>("[data-senja]");
+  const btn = document.querySelector<HTMLButtonElement>("[data-senja-start]");
+  if (!dlg || !btn || reducedMotion()) return () => {};
+  const label = btn.querySelector<HTMLElement>("[data-senja-label]");
+  const best = document.querySelector<HTMLElement>("[data-senja-best]");
+  const words = label?.textContent ?? "";
+  let off: Cleanup | undefined;
+  let gone = false;
+  let busy = false;
+
+  const showBest = () => {
+    const left = bestLeft();
+    if (!best || left === null) return;
+    best.hidden = false;
+    best.textContent = `Your best: ${seconds(left)} ${left < 0 ? "after sunset" : "of sun left"}`;
+  };
+  showBest();
+
+  // its code and styles come as the stop does
+  const styles = stylesheet(senjaCss);
+  const load = () => Promise.all([import("./senja"), styles()]);
+  const offNear = onceSeen(btn, () => load().catch(() => {})); // the button asks again, and says so if it fails
+
+  const release = () => {
+    const stop = off;
+    off = undefined;
+    stop?.();
+  };
+  const onClose = () => {
+    release(); // closed by the browser itself, with the game still on
+    showBest();
+    if (btn.isConnected) btn.focus({ preventScroll: true });
+  };
+  const onStart = async () => {
+    if (busy || dlg.open) return;
+    busy = true;
+    const wait = window.setTimeout(() => label && (label.textContent = "One moment…"), 250);
+    let game: Awaited<ReturnType<typeof load>> | undefined;
+    try {
+      game = await load();
+    } catch {}
+    clearTimeout(wait);
+    busy = false;
+    if (gone) return;
+    if (label) label.textContent = game ? words : "Could not load it. Try again";
+    if (!game || dlg.open) return;
+    dlg.showModal();
+    hold(true);
+    off = game[0].startSenja({ dlg, borrow: borrowStage, free: () => hold(false), close: () => dlg.close() });
+  };
+  btn.addEventListener("click", onStart);
+  dlg.addEventListener("close", onClose);
+  return () => {
+    gone = true;
+    offNear();
+    btn.removeEventListener("click", onStart);
+    dlg.removeEventListener("close", onClose);
+    release(); // another page, with the game still on
+    if (dlg.open) dlg.close();
+  };
+}
+
 /* ---------------- Lifecycle ---------------- */
 
 document.addEventListener("astro:page-load", () => {
-  cleanups = [initSmooth(), initReveal(), initRevFallback(), initClock(), initCopy(), initMenu(), initFilter(), initWeather(), initPalette(), initRide()];
+  cleanups = [initSmooth(), initReveal(), initRevFallback(), initClock(), initCopy(), initMenu(), initFilter(), initWeather(), initPalette(), initRide(), initTanding(), initSenja()];
 });
 
 document.addEventListener("astro:before-swap", () => {

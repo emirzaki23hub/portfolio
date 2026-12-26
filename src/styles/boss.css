@@ -1,0 +1,59 @@
+/* =====================================================================
+   The five of Tanding and what a win over each gives (BossArt.astro,
+   GearArt.astro): on the ride's stage and cards, and on /tanding/. Which
+   are beaten (.is-ko) and which still locked (.is-locked) is kept by
+   src/scripts/progress.ts; without JS nothing is locked.
+   ===================================================================== */
+
+/* one of them: it stands on the bottom of its holder, in the middle; --px is
+   the size of one of the game's pixels there */
+.boss-art { position: absolute; left: 50%; bottom: var(--ground, 0px); width: 0; height: 0; }
+.boss-art::before { content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--w) * 0.86 * var(--px)); height: calc(3 * var(--px)); translate: -50% 50%; border-radius: 50%; background: rgb(10 4 16 / 0.4); }
+.boss-img { position: absolute; left: 0; bottom: calc(var(--foot) * -1 * var(--px)); width: calc(var(--w) * var(--px)); max-width: none; height: auto; translate: -50% 0; }
+.boss-img:is(.is-down, .is-shade), .is-ko .boss-img.is-up, html.js .is-locked .boss-img.is-up { display: none; }
+.is-ko .boss-img.is-down, html.js .is-locked .boss-img.is-shade { display: block; }
+
+/* its spot on the stage: a light from above in its colour, the boards under it; no light yet while it is locked */
+.boss-spot {
+  --ground: calc(5 * var(--px));
+  --cloth: #2f1d40;
+  --boards: #c98f55;
+  position: relative;
+  display: block;
+  overflow: clip;
+  border-radius: 0.7rem;
+  background:
+    linear-gradient(var(--boards), var(--boards)) bottom / 100% calc(7 * var(--px)) no-repeat,
+    conic-gradient(from 180deg at 50% -18%, color-mix(in oklab, var(--boss) 45%, var(--cloth)) 0 21deg, transparent 21deg 339deg, color-mix(in oklab, var(--boss) 45%, var(--cloth)) 339deg),
+    var(--cloth);
+}
+html.js .is-locked .boss-spot { --boss: #4a3760; --cloth: #46335c; --boards: #6b4c53; }
+
+.level-no { display: block; font: 500 0.75rem/1.1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: #8a3f62; }
+/* beaten: a stamp on the card */
+.boss-ko { display: none; position: absolute; padding: 0.2em 0.55em; border: 2.5px solid #c0392b; border-radius: 0.4rem; color: #c0392b; font: 700 1.15rem/1 var(--font-display); letter-spacing: 0.04em; rotate: -8deg; }
+.is-ko .boss-ko { display: block; }
+/* what the button of a level says */
+:is(.go-again, .go-locked), .is-ko .go-open, html.js .is-locked .go-open { display: none; }
+.is-ko .go-again { display: inline; }
+html.js .is-locked .go-locked { display: inline-flex; align-items: center; gap: 0.45em; }
+.lock { flex: none; width: 0.8em; height: 0.92em; }
+
+/* what a win gives: on a coin, gold once it is his */
+.gear-art { display: block; max-width: none; height: auto; }
+.gear-coin { display: grid; place-items: center; width: var(--coin, 3.25rem); aspect-ratio: 1; border: 2px solid #fbe3c4; border-radius: 50%; background: #3b2557; box-shadow: 0 4px 10px -3px rgb(20 8 30 / 0.7); }
+.gear-coin .gear-art { width: 66%; }
+.is-won .gear-coin { background: #ffc86e; border-color: #fff4e6; }
+.win-his, .is-won .win-to-come { display: none; }
+.is-won .win-his { display: inline; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* just beaten and just unlocked (progress.ts): the coin turns to gold, then the next one's light comes on */
+  [data-gear].is-fresh .gear-coin { animation: coin-turn 0.7s ease-in-out both; }
+  .is-fresh .boss-spot::after { content: ""; position: absolute; inset: 0; background: #1d1230; animation: lights-up 0.7s 0.5s steps(3) both; }
+  /* it is locked, and somebody tried */
+  .is-shut { animation: shake-no 0.4s ease-in-out; }
+}
+@keyframes lights-up { from { opacity: 0.88; } to { opacity: 0; } }
+@keyframes coin-turn { from { transform: rotateY(-540deg) scale(1); } 60% { transform: rotateY(-90deg) scale(1.45); } }
+@keyframes shake-no { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
