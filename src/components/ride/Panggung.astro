@@ -1,0 +1,89 @@
+---
+/**
+ * The Tanding stop: a kampung stage (panggung, as put up for 17 Agustus), with the
+ * four bosses waiting on it in their game pixels. 40 units = 1 m: 8.5 m wide, the
+ * deck 70 cm up, 3.45 m to the top of the frame. One game pixel is 3.75 cm here, so
+ * a boss is as big beside the rider as he is beside Emir in the game. Pointing at
+ * one opens its fight, like its card (Chapters.astro); a beaten one lies down.
+ */
+import BossArt from "@/components/BossArt.astro";
+import type { Chapter } from "@/lib/ride";
+
+interface Props {
+  bosses: NonNullable<Chapter["bosses"]>;
+}
+const { bosses } = Astro.props;
+const INK = "#3a2140";
+const LINE = 1.5;
+const W = 340;
+const H = 138;
+/** the deck, where they stand */
+const DECK = 111;
+/** where each of the four stands (its middle), and the lamp that lights it: x of its hook, and its tilt */
+const SPOTS = [
+  { x: 69, lamp: 44, tilt: -14 },
+  { x: 142, lamp: 98, tilt: -24 },
+  { x: 200, lamp: 242, tilt: 24 },
+  { x: 268, lamp: 296, tilt: 14 },
+];
+const at = (i: number) => SPOTS[i % SPOTS.length];
+
+/** the steel frame: two pipes and the lacing between them, along x or up y */
+const lace = (from: number, to: number, a: number, b: number, step: number, up: boolean) => {
+  const n = Math.round((to - from) / step);
+  const p = (t: number, s: number) => (up ? `${s} ${t.toFixed(1)}` : `${t.toFixed(1)} ${s}`);
+  const zig = Array.from({ length: n + 1 }, (_, i) => p(from + ((to - from) * i) / n, i % 2 ? b : a)).join(" L");
+  return `M${p(from, a)} L${p(to, a)} M${p(from, b)} L${p(to, b)} M${zig}`;
+};
+const frame = [lace(4, H - 4, 12, 22, 10, true), lace(4, H - 4, 318, 328, 10, true), lace(12, 328, 4, 13, 9, false)].join(" ");
+const swags = Array.from({ length: 12 }, (_, i) => `M${8 + i * 27} 116.5 Q${21.5 + i * 27} 143 ${35 + i * 27} 116.5 Z`).join(" ");
+---
+
+<div class="pg-frame">
+  <svg viewBox={`0 0 ${W} ${H}`} class="stop-art" aria-hidden="true">
+    <g stroke={INK} stroke-width={LINE} stroke-linejoin="round" stroke-linecap="round">
+      {/* the back cloth, in folds */}
+      <rect x="17" y="9" width="306" height="103" fill="#2f1d40" />
+      <path d={Array.from({ length: 21 }, (_, i) => `M${31 + i * 14} 14 L${31 + i * 14} 110`).join(" ")} stroke="#3f2a54" stroke-width="2.4" />
+      <path d={frame} fill="none" stroke-width="4" />
+      <path d={frame} fill="none" stroke="#a7adbd" stroke-width="1.9" />
+      {/* the banner, tied to the frame */}
+      <path d="M113 13 L116 18 M227 13 L224 18" stroke="#d9c7a6" stroke-width="1.2" />
+      <path d="M112 17 Q170 20 228 17 L228 39 Q170 42 112 39 Z" fill="#d4302a" />
+      <path d="M115 20 Q170 23 225 20 L225 36.4 Q170 39.4 115 36.4 Z" fill="none" stroke="#fff4e6" stroke-width="1.2" />
+    </g>
+    <text x="171.2" y="35" text-anchor="middle" class="svg-sign" fill="#fff4e6" font-size="17" letter-spacing="2.4">TANDING</text>
+    {/* a light on each boss, in its colour: on, one by one, as the rider arrives */}
+    <g class="spots">
+      {bosses.map((b, i) => <path class="spot" d={`M${at(i).lamp - 4} 24 L${at(i).lamp + 4} 24 L${at(i).x + 33} ${DECK} L${at(i).x - 33} ${DECK} Z`} fill={b.color} opacity=".2" style={`--i:${i}`} />)}
+    </g>
+    <g stroke={INK} stroke-width={LINE} stroke-linejoin="round" stroke-linecap="round">
+      {
+        bosses.map((b, i) => (
+          <g transform={`translate(${at(i).lamp} 13) rotate(${at(i).tilt})`}>
+            <path d="M0 -1 L0 4" stroke-width="3" />
+            <path d="M-4 3 L4 3 L6 11.5 L-6 11.5 Z" fill="#4a3358" />
+            <path d="M-6 11.5 L6 11.5" stroke={b.color} stroke-width="2.6" />
+          </g>
+        ))
+      }
+      {/* the deck, its red and white skirt, the steps up */}
+      <rect x="4" y="110" width="332" height="7" rx="1" fill="#c98f55" />
+      <path d={Array.from({ length: 12 }, (_, i) => `M${30 + i * 25} 110 L${30 + i * 25} 117`).join(" ")} stroke="#8a5a3a" stroke-width="1" />
+      <rect x="8" y="117" width="324" height="19" fill="#f7f2ea" />
+      <path d={swags} fill="#d4302a" stroke-width="1.1" />
+      <path d="M10 137 L330 137" stroke="#1d1426" stroke-width="2.4" />
+      <path d="M22 138 L22 117 L52 117 L52 138 Z" fill="#8f6c3c" />
+      <path d="M22 124 L52 124 M22 131 L52 131" stroke-width="1.2" />
+    </g>
+    {/* footlights along the edge */}
+    <path d={Array.from({ length: 17 }, (_, i) => `M${62 + i * 16} 113.5 h.01`).join(" ")} stroke="#ffe7b0" stroke-width="3.4" stroke-linecap="round" />
+  </svg>
+  {
+    bosses.map((b, i) => (
+      <a href={`/tanding/#${b.id}`} class="pg-boss" data-fight={b.id} data-boss={b.id} tabindex="-1" aria-hidden="true" style={`left:${((at(i).x / W) * 100).toFixed(2)}%;bottom:${(((H - DECK) / H) * 100).toFixed(2)}%;--i:${i}`}>
+        <BossArt id={b.id} />
+      </a>
+    ))
+  }
+</div>

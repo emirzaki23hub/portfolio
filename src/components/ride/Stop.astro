@@ -2,9 +2,10 @@
 /**
  * One roadside set piece per stop, so every chapter of the ride has its own
  * place: a nasi goreng cart at the start, the campus gate, one building per
- * job (warehouse, shop, office tower), an open-air cinema screen for the
- * projects, the workshop and the parking. Flat fills in dusk colours with a
- * thin plum line, one light and one shadow shape.
+ * job (warehouse, shop, office tower), an open-air cinema screen and a bus
+ * shelter for the projects, the workshop, a kampung stage for the boss fights
+ * and the parking. Flat fills in dusk colours with a thin plum line, one light
+ * and one shadow shape.
  *
  * Nothing but the office tower is taller than 3.45 m: that is the room between
  * the road and the captions (--budget in ride.css), so every sign and roof
@@ -12,6 +13,7 @@
  */
 import Img from "@/components/Img.astro";
 import Workshop from "./Workshop.astro";
+import Panggung from "./Panggung.astro";
 import type { Chapter } from "@/lib/ride";
 
 interface Props {
@@ -319,6 +321,14 @@ const km = String(k).padStart(2, "0");
     <div class="stop stop-garage">
       <div class="neon" aria-hidden="true">BENGKEL</div>
       {sign.type === "garage" && <Workshop back={sign.back} front={sign.front} />}
+    </div>
+  )
+}
+
+{
+  c.kind === "panggung" && c.bosses && (
+    <div class="stop stop-panggung">
+      <Panggung bosses={c.bosses} />
     </div>
   )
 }

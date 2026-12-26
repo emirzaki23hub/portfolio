@@ -1,0 +1,24 @@
+---
+/**
+ * A boss of Tanding as a picture: standing, and beaten (shown once its holder has
+ * .is-ko, src/scripts/ko.ts). Sized in the game's own pixels (--px, set where it is
+ * used), so the four keep their sizes to each other.
+ */
+import type { BossId } from "@/lib/bosses";
+import { bossSprites } from "@/lib/pixelsvg";
+import { tileUrl } from "@/lib/scene";
+import "@/styles/boss.css";
+
+interface Props {
+  id: BossId;
+}
+const { id } = Astro.props;
+const poses = [
+  { cls: "is-up", s: bossSprites[id].up, src: tileUrl(`boss-${id}`) },
+  { cls: "is-down", s: bossSprites[id].down, src: tileUrl(`boss-${id}-down`) },
+];
+---
+
+<span class="boss-art" style={`--w:${poses[0].s.w}`}>
+  {poses.map(({ cls, s, src }) => <img class:list={["boss-img", cls]} src={src} width={s.w} height={s.h} alt="" loading="lazy" decoding="async" style={`--w:${s.w};--foot:${s.foot}`} />)}
+</span>

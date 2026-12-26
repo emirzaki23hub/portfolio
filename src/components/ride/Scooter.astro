@@ -301,6 +301,21 @@ const wheel = (front: boolean) => (
         <circle cx="205" cy="14" r="6.5" fill="#2a2e3a" />
       </g>
     </g>
+    <g class="arm" data-arm="fist">
+      {/* up with a fist, clear of the face and the mirror: "come on then!" (half-finger glove) */}
+      <path d="M162 52 L195 39" fill="none" stroke={INK} stroke-width="9.75" />
+      <path d="M162 52 L195 39" fill="none" stroke={JACKET} stroke-width="10.5" />
+      <g class="forearm">
+        <path d="M195 39 L202 3" fill="none" stroke={INK} stroke-width="9.1" />
+        <path d="M195 39 L202 3" fill="none" stroke={JACKET} stroke-width="9.5" />
+        <path d="M199.4 16 L200.6 9.8" fill="none" stroke={CUFF} stroke-width="9.5" stroke-linecap="butt" />
+        <g transform="translate(5.5 -4)">
+          <path d="M188.6 4 C187 -3 188.4 -9.4 193 -10.4 L201 -10.6 C205.4 -9.6 206.6 -3.6 205 2.4 C203.4 7.6 190.6 9.2 188.6 4 Z" fill="#2a2e3a" stroke-width="2" />
+          <path d="M190 -5.2 C194.6 -7.6 200.6 -7.8 205.4 -5.4 L205 -9.2 C201.6 -12.6 193 -12.6 190.4 -9 Z" fill="#e8b48c" stroke-width="1.6" />
+          <path d="M194.4 -11 L194.4 -6.6 M198 -11.4 L198 -7 M201.6 -11 L201.6 -6.4" fill="none" stroke-width="1.2" />
+        </g>
+      </g>
+    </g>
   </g>
 
   <g id="sc-shield">

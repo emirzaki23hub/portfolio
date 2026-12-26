@@ -1,11 +1,13 @@
 ---
 /**
  * The chapters, as captions: a tag (where we are), serif lettering for the
- * heading, and the text on paper cards; the projects as a grid of cards. In the live ride
- * each .pop piece pops in after the one before (--i) as the chapter scrolls
- * into the reading window (ride.ts adds .is-in). Without JS or with reduced
- * motion everything is simply there.
+ * heading, and the text on paper cards; the projects as a grid of cards, and
+ * Tanding's bosses as cards to pick a fight from. In the live ride each .pop
+ * piece pops in after the one before (--i) as the chapter scrolls into the
+ * reading window (ride.ts adds .is-in). Without JS or with reduced motion
+ * everything is simply there.
  */
+import BossArt from "@/components/BossArt.astro";
 import CopyEmail from "@/components/CopyEmail.astro";
 import Img from "@/components/Img.astro";
 import type { Chapter } from "@/lib/ride";
@@ -95,6 +97,7 @@ const at = (i: number) => `--i:${i}`;
               {c.kind === "garage" && data.skills.some((s) => s.level) && (
                 <p class="label pop" style={at(3)}>Shift lights = self-rated, 5 is redline</p>
               )}
+              {c.bosses && <p class="label js-only pop" style={at(3)} data-ko-count>0 of {c.bosses.length} down</p>}
             </div>
 
             {c.kind === "intro" && (
@@ -196,6 +199,29 @@ const at = (i: number) => `--i:${i}`;
                     <li class="cap pop" style={at(4 + j)}>{it}</li>
                   ))}
                 </ul>
+              </div>
+            )}
+
+            {/* Tanding: a card per boss; picking one starts its fight over the ride (app.ts),
+                or without JS goes to its story on /tanding/ */}
+            {c.bosses && (
+              <div class="chapter-side chapter-side-wide">
+                <ol class="picks" aria-label="Pick a boss">
+                  {c.bosses.map((b, j) => (
+                    <li class="pop" style={at(3 + j)}>
+                      <a href={`/tanding/#${b.id}`} class="pick" data-fight={b.id} data-boss={b.id} style={`--boss:${b.color}`}>
+                        <span class="pick-face boss-spot"><BossArt id={b.id} /></span>
+                        <span class="pick-text">
+                          <span class="boss-no">Boss {j + 1}</span>
+                          <span class="pick-name">{b.name}</span>
+                          <span class="pick-from">From {b.from.title}</span>
+                        </span>
+                        <span class="boss-ko" data-ko hidden>K.O.</span>
+                        <span class="pick-go">Fight <span aria-hidden="true">→</span></span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
               </div>
             )}
 

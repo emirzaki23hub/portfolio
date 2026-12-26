@@ -3,12 +3,16 @@ import Layout from "@/layouts/Layout.astro";
 import Scene from "@/components/ride/Scene.astro";
 import Chapters from "@/components/ride/Chapters.astro";
 import Hud from "@/components/ride/Hud.astro";
+import Tanding from "@/components/Tanding.astro";
 import { getPortfolioData } from "@/lib/strapi";
 import { buildChapters } from "@/lib/ride";
+import { eraPieces } from "@/lib/city";
 import "@/styles/ride.css";
 
 const data = await getPortfolioData();
 const chapters = buildChapters(data);
+const towers = eraPieces(chapters).slice(0, chapters.length);
+const tanding = chapters.find((c) => c.kind === "panggung");
 ---
 
 <Layout
@@ -28,7 +32,7 @@ const chapters = buildChapters(data);
   <section
     class="trip comic js-only"
     data-trip
-    data-share={`I rode {km} km across Jakarta through ${data.personalInfo.name}'s portfolio.`}
+    data-share={`I rode {km} km across Jakarta through ${data.personalInfo.name}'s portfolio and lit {lit} of {n} buildings.`}
     aria-labelledby="trip-h"
     hidden
   >
@@ -37,11 +41,16 @@ const chapters = buildChapters(data);
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
     </button>
     <h2 id="trip-h" class="trip-title lettering">Thanks for riding along!</h2>
+    {/* the city you lit, stop by stop (ride.ts) */}
+    <div class="trip-city" aria-hidden="true">
+      {towers.map((p, k) => <i class="city-glyph" data-city-glyph={k} style={`--gh:${((p.tower?.h ?? 0) / 410).toFixed(2)}`} />)}
+    </div>
     <dl class="trip-stats">
-      <div><dt>Stops</dt><dd data-trip-stops></dd></div>
+      <div><dt>City lit</dt><dd data-trip-lit></dd></div>
       <div><dt>Distance</dt><dd data-trip-km></dd></div>
       <div><dt>Ride time</dt><dd data-trip-time></dd></div>
     </dl>
+    <p class="trip-note" data-trip-note></p>
     <div class="cap-actions">
       <button type="button" class="btn btn-primary" data-trip-share>Share the ride</button>
       <a class="btn" href={`#${chapters[0].id}`}>Ride again</a>
@@ -49,4 +58,20 @@ const chapters = buildChapters(data);
     </div>
     <p class="sr-only" role="status" data-trip-status></p>
   </section>
+  {/* Tanding: a boss picked at its stop is fought right here, over the ride (app.ts); without
+      JS the pick goes to its story on /tanding/ */}
+  {tanding && (
+    <dialog class="tanding-dialog js-only" data-tanding data-lenis-prevent aria-label="Tanding, boss fights">
+      <div class="td-shell" style="--accent:#ff8a5c">
+        <div class="td-bar" data-tanding-bar>
+          <p class="cap-tag is-small"><span class="ch-km">{tanding.kicker.split(" · ")[0]}</span><span>{tanding.heading}</span></p>
+          <button type="button" class="btn td-close" data-tanding-close>
+            Back to the ride
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <Tanding data={data} list={false} />
+      </div>
+    </dialog>
+  )}
 </Layout>

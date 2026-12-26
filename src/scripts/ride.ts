@@ -29,15 +29,17 @@
  * No JS / reduced motion: CSS shows the chapters as a normal page instead.
  */
 
+import { whenQuiet } from "./quiet";
 import { frameClock, getLenis, scrollToEl, setScrollResolver } from "./smooth";
 import { flowAt, jakartaHour, placeTraffic, travelled } from "./traffic";
+import { BAND, SPAN, STATION_W, TRAIN } from "../lib/cityGeo";
 
 type Cleanup = () => void;
 
 const KM_PER_STOP = 1.7;
 
 /** What the rider does while parked at each kind of stop (see Scooter.astro). */
-const POSE: Record<string, string> = { intro: "start", edu: "grad", job: "ride", projects: "point", garage: "wrench", park: "wave" };
+const POSE: Record<string, string> = { intro: "start", edu: "grad", job: "ride", projects: "point", garage: "wrench", panggung: "fist", park: "wave" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const TURN_MS = 1900;
@@ -57,6 +59,13 @@ const GLIDE = { pull: 8, settle: 0.06 };
 const GRIP = { pull: 16, settle: 0.03 };
 /** After the last scroll input, a capped ride rolls on this long to catch up, then drops the rest. */
 const COAST_MS = 700;
+/** The city row's trains (Scene.astro): 80 km/h, 3 s to get there, a wait at each end. */
+const TRAIN_V = 222; // units (10 to the metre) per second
+const TRAIN_ACC = 3;
+const TRAIN_DWELL = 5;
+/** Stopped at a stop this long, and its building lights up (Nyalakan Jakarta). */
+const LIGHT_MS = 900;
+const LIT_KEY = "ez-lit";
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -107,6 +116,12 @@ export function initRide(): Cleanup {
   const miniCount = hud?.querySelector<HTMLElement>("[data-mini-count]");
   const miniLabel = hud?.querySelector<HTMLElement>("[data-mini-label]");
   const trip = document.querySelector<HTMLElement>("[data-trip]");
+  const era = root.querySelector<HTMLElement>("[data-era]");
+  const pieces = [...(era?.querySelectorAll<HTMLElement>("[data-era-piece]") ?? [])];
+  const trains = [...(era?.querySelectorAll<HTMLElement>("[data-train]") ?? [])];
+  // the city's buildings in the HUD and on the trip card, lit with the city
+  const glyphs = [...document.querySelectorAll<HTMLElement>("[data-city-glyph]")];
+  const litCounts = [...document.querySelectorAll<HTMLElement>("[data-lit-count]")];
 
   /* ---------- geometry ---------- */
   let rideTop = 0;
@@ -125,6 +140,81 @@ export function initRide(): Cleanup {
   let vh = innerHeight;
   let tlW = 0;
   let tail = 0; // px of the last chapter that do not fit the window
+  // the city row: where it starts (in widths of the screen), and how far it moves between two stops
+  let eraX = 0.33;
+  let eraF = 0.5;
+  let eraP = 1;
+  let unit = 1; // px per unit of its drawings
+  let pieceExt: [number, number][] = []; // each piece's drawings, from its left edge (px)
+  let lineFrom = 0; // the trains wait here at the station, and turn back lineLen px further on
+  let lineLen = 0;
+  let prof = { acc: 0, ta: 0, vt: 0, run: 0, cycle: 1 };
+
+  /**
+   * Lay out the city row for this size: rails stand on their piers, whatever the
+   * width of the screen (a piece is a share of its width, a span a share of its
+   * height), and run on unbroken from piece to piece.
+   */
+  const measureEra = () => {
+    if (!era || reduce) return;
+    const cs = getComputedStyle(era);
+    eraF = parseFloat(cs.getPropertyValue("--era-f")) || 0.5;
+    eraX = parseFloat(cs.getPropertyValue("--era-x")) || 0;
+    eraP = eraF * vw;
+    unit = era.offsetHeight / BAND;
+    const span = SPAN * unit;
+    const edge = (x: number) => Math.round(x / span) * span; // halfway between two piers
+    const pier = (x: number) => (Math.floor(x / span) + 0.5) * span;
+    const px = (v: number) => `${v.toFixed(1)}px`;
+    lineLen = 0;
+    pieces.forEach((el, k) => {
+      const x0 = k * eraP;
+      // under construction: the finished deck ends on a pier, the gantry stands on it and the pier before
+      const building = el.dataset.deckEnd !== undefined;
+      const end = building ? pier(x0 + Number(el.dataset.deckEnd) * eraP) : 0;
+      for (const r of el.querySelectorAll<HTMLElement>("[data-rail]")) {
+        const kind = r.dataset.rail;
+        if (kind === "launcher") {
+          r.style.left = px(end - x0); // its CSS shifts it back by where its leg is
+          continue;
+        }
+        let a = edge(x0);
+        let b = edge(x0 + eraP);
+        if (kind === "station") {
+          a = edge(x0 + Number(r.dataset.at) * eraP);
+          r.style.left = px(a - x0);
+          lineFrom = a + ((STATION_W - TRAIN.w) / 2) * unit;
+          lineLen = pieces.length * eraP - lineFrom;
+          continue;
+        }
+        if (kind === "raw") [a, b] = [Math.min(a, end - 2.5 * span), end - 1.5 * span];
+        else if (kind === "piers" && building) a = end - 1.5 * span;
+        else if (kind === "deck" && building) a = end;
+        r.style.left = px(a - x0);
+        r.style.width = px(Math.max(0, b - a));
+        r.style.backgroundPositionX = px(-(((a % span) + span) % span));
+      }
+    });
+    era.classList.add("is-laid");
+    // what each piece's drawings cover, to leave out the pieces off the screen (one layout, read after all the writes)
+    pieceExt = pieces.map((el) => {
+      const box = el.getBoundingClientRect();
+      let lo = 0;
+      let hi = eraP;
+      for (const c of el.children) {
+        const r = c.getBoundingClientRect();
+        if (r.width) [lo, hi] = [Math.min(lo, r.left - box.left), Math.max(hi, r.right - box.left)];
+      }
+      return [lo, hi];
+    });
+    // the trains' run: speeding up, at speed, slowing down to the far end
+    const v = TRAIN_V * unit;
+    const acc = v / TRAIN_ACC;
+    const ta = Math.min(TRAIN_ACC, Math.sqrt(Math.max(0, lineLen) / acc));
+    const vt = acc * ta;
+    const run = 2 * ta + Math.max(0, lineLen - acc * ta * ta) / Math.max(1, vt);
+    prof = { acc, ta, vt, run, cycle: 2 * (TRAIN_DWELL + run) };
+  };
 
   let ready = false;
   const measure = () => {
@@ -155,6 +245,7 @@ export function initRide(): Cleanup {
       scLeft = scooter.offsetLeft;
       scW = scooter.offsetWidth;
     }
+    measureEra();
     if (!ready || reduce) return;
     pos = rideTop + at * seg;
     lastS = stopsAt(pos);
@@ -207,8 +298,7 @@ export function initRide(): Cleanup {
   let active = -1;
   let frame = 0;
   let idle = false;
-  // for the trip summary at the end: where the rider stopped, and since when they ride
-  const stoppedAt = new Set<number>();
+  // for the trip summary at the end: since when they ride
   let rideStart = 0;
   let dist0 = 0; // the odometer when the page opened (a link can land on any stop)
   let tripTimer = 0;
@@ -245,6 +335,83 @@ export function initRide(): Cleanup {
       if (visible) el.style.transform = `translate3d(${((signX + u) * vw).toFixed(1)}px,0,0)`;
     });
   };
+
+  // The city row moves like the stops, slower: a piece per stop, in front of the mid blocks.
+  let ahead = 0; // how far off the screen a piece's drawings load, in screens: none until the page has settled
+  const placeEra = () => {
+    pieces.forEach((el, k) => {
+      const x = (eraX + (k - s) * eraF) * vw;
+      const [lo, hi] = pieceExt[k] ?? [0, eraP];
+      const on = (by: number) => x + hi > -8 - by && x + lo < vw + 8 + by;
+      if (on(ahead * vw)) el.classList.add("is-near");
+      const near = on(0);
+      el.style.visibility = near ? "" : "hidden";
+      if (near) el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+    });
+  };
+  const offQuiet = whenQuiet(() => {
+    ahead = 1.5;
+    era?.classList.add("is-ahead");
+    if (!reduce) placeEra();
+  });
+
+  /** Where a train is along the line (px from the station) after t seconds of running. */
+  const shuttle = (t: number) => {
+    const { acc, ta, vt, run, cycle } = prof;
+    const along = (u: number) => (u < ta ? 0.5 * acc * u * u : u < run - ta ? 0.5 * acc * ta * ta + vt * (u - ta) : lineLen - 0.5 * acc * (run - u) ** 2);
+    let u = (((t % cycle) + cycle) % cycle) - TRAIN_DWELL; // waiting at the station
+    if (u < 0) return 0;
+    if (u < run) return along(u);
+    u -= run + TRAIN_DWELL; // waiting at the far end, out of sight
+    return u < 0 ? lineLen : lineLen - along(u);
+  };
+  let cityT = 0; // seconds the trains have run: they wait while motion is paused
+  const placeTrains = () => {
+    if (lineLen <= 0) return;
+    trains.forEach((el, i) => {
+      const x = eraX * vw + lineFrom + shuttle(cityT + (i * prof.cycle) / trains.length) - s * eraP; // spread out over the timetable
+      const on = x > -TRAIN.w * unit && x < vw;
+      el.style.visibility = on ? "visible" : "hidden";
+      if (on) el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+    });
+  };
+
+  /* ---------- Nyalakan Jakarta: stop at a stop, and its building lights up ---------- */
+  const lit = new Set<number>();
+  let armed = -1;
+  let lightTimer = 0;
+  const showLit = (k: number, animate: boolean) => {
+    pieces[k]?.classList.add("is-lit");
+    if (!animate) pieces[k]?.classList.add("is-done");
+    for (const g of glyphs) if (Number(g.dataset.cityGlyph) === k) g.classList.add("is-lit", animate ? "is-new" : "is-on");
+    for (const el of litCounts) el.textContent = String(lit.size);
+    hud?.classList.toggle("has-lit", lit.size > 0);
+  };
+  const lightUp = (k: number) => {
+    if (lit.has(k) || k < 0 || k >= n) return;
+    lit.add(k);
+    showLit(k, !paused);
+    try {
+      sessionStorage.setItem(LIT_KEY, JSON.stringify([...lit].map((i) => chapters[i].id)));
+    } catch {}
+  };
+  /** Parked at stop k (-1: riding): its lights come on in a moment. */
+  const armLight = (k: number) => {
+    if (k === armed) return;
+    armed = k;
+    clearTimeout(lightTimer);
+    if (k >= 0 && !lit.has(k)) lightTimer = window.setTimeout(() => lightUp(k), LIGHT_MS);
+  };
+  // lit earlier in this visit (off to a case study and back): on at once
+  if (!reduce) {
+    try {
+      for (const id of JSON.parse(sessionStorage.getItem(LIT_KEY) ?? "[]") as string[]) {
+        const k = chapters.findIndex((c) => c.id === id);
+        if (k >= 0) lit.add(k);
+      }
+    } catch {}
+    lit.forEach((k) => showLit(k, false));
+  }
 
   /** Resting x offset for each facing: left of the screen facing right, right facing left. */
   const restX = (f: number) => (f > 0 ? 0 : Math.max(0, vw - 2 * scLeft - scW));
@@ -294,21 +461,26 @@ export function initRide(): Cleanup {
     if (el) el.textContent = text;
   };
   const showTrip = (now: number) => {
+    lightUp(n - 1); // the last stop lights up as the rider leaves it
     if (!trip) return;
-    stoppedAt.add(n - 1);
     const secs = rideStart ? Math.max(1, Math.round((now - rideStart) / 1000)) : 0;
     const time = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
     const km = ((dist - dist0) * KM_PER_STOP).toFixed(1);
-    const stops = `${stoppedAt.size} of ${n} stops`;
-    tripText("[data-trip-stops]", `${stoppedAt.size} / ${n}`);
+    const dark = n - lit.size;
+    tripText("[data-trip-lit]", `${lit.size} / ${n}`);
     tripText("[data-trip-km]", `${km} km`);
     tripText("[data-trip-time]", time);
+    tripText(
+      "[data-trip-note]",
+      dark ? `${dark} building${dark > 1 ? "s" : ""} still dark. Ride again and stop there for a moment.` : "Every building is lit. Thanks for reading it all!",
+    );
     trip.dataset.km = km;
+    trip.dataset.lit = String(lit.size);
     clearTimeout(tripTimer);
     // once the scooter is off the screen
     tripTimer = window.setTimeout(() => {
       trip.hidden = false;
-      tripText("[data-trip-status]", `Trip summary: stopped at ${stops}, rode ${km} km in ${time}.`);
+      tripText("[data-trip-status]", `Trip summary: lit ${lit.size} of ${n} buildings, rode ${km} km in ${time}.`);
     }, EXIT_MS - 200);
   };
   const hideTrip = () => {
@@ -320,7 +492,10 @@ export function initRide(): Cleanup {
     const btn = (e.target as Element).closest<HTMLButtonElement>("[data-trip-share]");
     if (!btn || !trip) return;
     const url = `${location.origin}/`;
-    const text = (trip.dataset.share ?? "").replace("{km}", trip.dataset.km ?? "0");
+    const text = (trip.dataset.share ?? "")
+      .replace("{km}", trip.dataset.km ?? "0")
+      .replace("{lit}", trip.dataset.lit ?? "0")
+      .replace("{n}", String(n));
     if (navigator.share) {
       try {
         await navigator.share({ title: document.title, text, url });
@@ -422,6 +597,8 @@ export function initRide(): Cleanup {
       steer(now);
       ending(now, over);
       placeSigns();
+      placeEra();
+      placeTrains();
 
       // The header tucks away while you ride on, so the captions get the whole
       // window; it comes back at the start and when you scroll back.
@@ -505,7 +682,7 @@ export function initRide(): Cleanup {
 
     const nowIdle = speed < 2 && !turn;
     if (!rideStart && !nowIdle) rideStart = now;
-    if (nowIdle && !gone && Math.abs(s - Math.round(s)) < 0.3) stoppedAt.add(Math.round(s));
+    if (!reduce) armLight(nowIdle && !gone && Math.abs(s - Math.round(s)) < 0.3 ? Math.round(s) : -1);
     if (nowIdle !== idle) {
       // pulling away from the start: BRMM!
       if (idle && !nowIdle && root.dataset.pose === "start" && !reduce) {
@@ -667,7 +844,10 @@ export function initRide(): Cleanup {
     const ms = sinceLast(now);
     clock += ms;
     drive(now, Math.min(0.05, Math.max(0.001, ms / 1000)));
-    if (paused || !onScreen || document.hidden) return;
+    // held: Tanding is open over the ride (app.ts), and the game has the frames
+    if (paused || !onScreen || document.hidden || document.documentElement.classList.contains("is-held")) return;
+    cityT += ms / 1000;
+    placeTrains();
     const t = (clock - t0) / 1000;
     for (const c of cars) {
       const x = ((((c.x0 + travelled(c, t) - s) % c.span) + c.span) % c.span) - 0.8;
@@ -744,6 +924,8 @@ export function initRide(): Cleanup {
     cancelAnimationFrame(amb);
     clearTimeout(revTimer);
     clearTimeout(urlTimer);
+    clearTimeout(lightTimer);
+    offQuiet();
     io.disconnect();
     motionBtn?.removeEventListener("click", onMotion);
     trip?.removeEventListener("click", onShare);

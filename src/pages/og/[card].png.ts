@@ -1,19 +1,20 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { getPortfolioData } from "@/lib/strapi";
-import { projectStops } from "@/lib/ride";
+import { buildChapters, projectStops } from "@/lib/ride";
 import { cityBlock, cityMap } from "@/lib/citymap";
 import { buildCv } from "@/lib/cv";
 import { renderCard, type Card } from "@/lib/ogcard";
 import { resolveImage } from "@/lib/images";
+import { fightPoster } from "@/lib/pixelsvg";
 import type { Project } from "@/data";
 
 /**
- * The social card of each case study, of /work/, /cv/ and /brief/ (the home page
+ * The social card of each case study, of /work/, /cv/, /brief/ and /tanding/ (the home page
  * keeps public/og-image.png): 1200 × 630, made at build time from the data.
  */
 export const getStaticPaths = (async () => {
   const data = await getPortfolioData();
-  return [...data.projects.map((p) => ({ params: { card: p.id } })), { params: { card: "work" } }, { params: { card: "cv" } }, { params: { card: "brief" } }];
+  return [...data.projects.map((p) => ({ params: { card: p.id } })), { params: { card: "work" } }, { params: { card: "cv" } }, { params: { card: "brief" } }, { params: { card: "tanding" } }];
 }) satisfies GetStaticPaths;
 
 /** the file of a project's screenshot, when it is one of the site's own images (not the CMS's) */
@@ -55,6 +56,15 @@ export const GET: APIRoute = async ({ params }) => {
       note: "EMIRZAKI.MY.ID/BRIEF",
       art: { kind: "sheet", name: cv.name, lines: ["Experience", "Selected side projects", "Stack", "Contact"] },
       accent: "#86dcc4",
+    };
+  } else if (params.card === "tanding") {
+    card = {
+      tag: [buildChapters(data).find((c) => c.kind === "panggung")?.kicker.split(" · ")[0] ?? "Tanding", "Boss fights"],
+      title: "Tanding",
+      lines: ["Boss fights from real projects", "Win the round, then read the story"],
+      note: "EMIRZAKI.MY.ID/TANDING",
+      art: { kind: "pixel", svg: fightPoster().svg, max: [560, 420], at: [890, 600] },
+      accent: "#ff8a5c",
     };
   } else {
     const p = data.projects.find((x) => x.id === params.card)!;

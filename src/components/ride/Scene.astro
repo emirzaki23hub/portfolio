@@ -6,6 +6,8 @@ import Stop from "./Stop.astro";
 import Traffic from "./Traffic.astro";
 import type { Chapter } from "@/lib/ride";
 import { tile } from "@/lib/scene";
+import { ERA_F, eraPieces } from "@/lib/city";
+import { BAND, DECK_TOP, LAUNCHER, STATION_W, TRAIN } from "@/lib/cityGeo";
 
 interface Props {
   chapters: Chapter[];
@@ -14,6 +16,11 @@ const { chapters } = Astro.props;
 const n = chapters.length;
 const seen: Record<string, number> = {};
 const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
+const pieces = eraPieces(chapters);
+const pct = (u: number) => `${((u / BAND) * 100).toFixed(3)}%`;
+/** where each stop's building stands in its piece, which is half a screen wide: in the
+ * screen's left 40%, a little to and fro (and clear of the first station, in piece 2) */
+const TX = [0.42, 0.3, 0.25, 0.38, 0.44, 0.36, 0.46, 0.4, 0.35, 0.44];
 ---
 
 {/*
@@ -38,6 +45,40 @@ const nth = chapters.map((c) => (seen[c.kind] = (seen[c.kind] ?? -1) + 1));
   {/* rain, when it rains in Jakarta (src/scripts/weather.ts): each layer rides past like
       the scenery, and its streaks fall inside it */}
   <div class="layer rain is-far" data-layer="0.45" data-period="132"><div class="rain-fall" style={tile("rain")}></div></div>
+
+  {/* Jakarta grows with the career (src/lib/city.ts): behind each stop, the city of its
+      year, a piece per stop that ride.ts moves; the building lights up once you stop there.
+      Rails are placed (on their piers) by ride.ts; these are the places without it. */}
+  <div
+    class="era"
+    data-era
+    style={`--era-f:${ERA_F};--deck:${pct(BAND - DECK_TOP)};--train-h:${pct(TRAIN.h)};--train-r:${TRAIN.w / TRAIN.h};--launcher-r:${LAUNCHER.w / BAND};--launcher-at:${(-100 * LAUNCHER.legs[1]) / LAUNCHER.w}%;--station-r:${STATION_W / BAND}`}
+  >
+    {
+      pieces.map((p) => {
+        const end = p.deckEnd;
+        return (
+          <div class:list={["era-piece", { "is-near": p.k < 2 }]} data-era-piece={p.k} data-era={p.era} data-deck-end={end} style={`--k:${p.k}`}>
+            {p.tower && (
+              <div
+                class="era-tower"
+                style={`--w:${p.tower.W};--h:${p.tower.H};--cx:${p.tower.cx.toFixed(4)};--tx:${TX[p.k % TX.length]};${tile(`tower-${p.tower.i}`)}`}
+              >
+                <div class="era-lights" style={tile(`tower-${p.tower.i}-lit`)} />
+              </div>
+            )}
+            {end !== undefined && <div class="era-rail" data-rail="raw" style={`--from:0;--to:${end - 0.3};${tile("rail-raw")}`} />}
+            {p.rail && <div class="era-rail" data-rail="piers" style={`--from:${end === undefined ? 0 : end - 0.3};--to:1;${tile("rail-piers")}`} />}
+            {p.rail && <div class="era-rail" data-rail="deck" style={`--from:${end ?? 0};--to:1;${tile("rail-deck")}`} />}
+            {end !== undefined && <div class="era-launcher" data-rail="launcher" style={`--from:${end};${tile("rail-launcher")}`} />}
+            {p.station !== undefined && <div class="era-station" data-rail="station" data-at={p.station} style={`--from:${p.station};${tile("rail-station")}`} />}
+          </div>
+        );
+      })
+    }
+    {/* three trains on the line, both ways */}
+    {[0, 1, 2].map(() => <div class="era-train" data-train style={tile("rail-train")} />)}
+  </div>
 
   <div class="road"></div>
 

@@ -6,6 +6,7 @@
  *
  * ?weather=rain (or drizzle, storm, clear) shows a sky on demand.
  */
+import { whenQuiet } from "./quiet";
 import { flowAt, jakartaHour } from "./traffic";
 
 type Sky = "clear" | "drizzle" | "rain" | "storm";
@@ -78,9 +79,7 @@ function ask() {
 /** on every page: the swap clears html attributes, so set them again; ask when it is quiet */
 export function initWeather(): () => void {
   apply();
-  const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: object) => number) | undefined;
-  const id = idle ? idle(ask, { timeout: 4000 }) : window.setTimeout(ask, 2000);
-  return () => ((window as any).cancelIdleCallback && idle ? (window as any).cancelIdleCallback(id) : clearTimeout(id));
+  return whenQuiet(ask);
 }
 
 // put the sky back as soon as a navigation swaps the page, before it paints

@@ -4,8 +4,10 @@
  * is torn down on `astro:before-swap`, so listeners never pile up.
  */
 
+import gameCss from "@/styles/tanding.css?url";
 import { initRide } from "./ride";
-import { initSmooth } from "./smooth";
+import { markBeaten } from "./ko";
+import { getLenis, initSmooth } from "./smooth";
 import { initWeather } from "./weather";
 import { initPalette } from "./palette";
 
@@ -208,10 +210,125 @@ function initFilter(): Cleanup {
   return () => buttons.forEach((b) => b.removeEventListener("click", onClick));
 }
 
+/* ---------------- Tanding: the fighting game, on its page or over the ride ---------------- */
+
+function initTanding(): Cleanup {
+  markBeaten();
+  const dlg = document.querySelector<HTMLDialogElement>("[data-tanding]");
+  const load = () => import("./fight");
+  let off: Cleanup | undefined;
+  let gone = false;
+  if (!dlg) {
+    // its own page (/tanding/): the game at once
+    if (!document.querySelector("[data-arena]")) return () => {};
+    load().then((m) => {
+      if (!gone) off = m.initFight();
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }
+
+  // On the ride: picking a boss at the Tanding stop (its card, or itself on the stage) starts
+  // its fight right here, over the scene, which waits where it was. The game's code and styles
+  // load as its stop comes into view. Without JS a pick goes to the boss's story on /tanding/.
+  const pickOf = (e: Event) => (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-fight]") ?? null;
+  const cards = document.querySelectorAll<HTMLAnchorElement>("a.pick[data-fight]");
+  cards.forEach((a) => a.setAttribute("aria-haspopup", "dialog"));
+  let css: Promise<void> | undefined;
+  const styles = () =>
+    (css ??= new Promise((ok, no) => {
+      const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: gameCss, onload: () => ok(), onerror: no });
+      document.head.append(link);
+    }));
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    Promise.all([styles(), load()]).catch(() => {}); // a pick asks again, and says so if it fails
+  });
+  if (cards[0]) near.observe(cards[0]);
+  let back: HTMLElement | null = null;
+  /** the dialog scrolls itself (never the page under it), clear of the bar that stays at its top */
+  const reveal = (el: HTMLElement) => {
+    let top = 0; // where it lies in the dialog, whatever its opening animation has moved so far
+    for (let n: HTMLElement | null = el; n && n !== dlg; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+    const bar = dlg.querySelector<HTMLElement>("[data-tanding-bar]");
+    const stuck = bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0; // on a phone's side it scrolls away
+    dlg.scrollTo({ top: Math.max(0, top - stuck - 12), behavior: reducedMotion() ? "auto" : "smooth" });
+  };
+  const open = async (pick: HTMLAnchorElement) => {
+    // not there (offline, or a newer build is live): the boss's page instead
+    const away = () => location.assign(pick.href);
+    try {
+      await styles();
+    } catch {
+      return away();
+    }
+    if (gone || dlg.open) return;
+    const id = pick.dataset.fight ?? "";
+    // from the stage too, the way back is the boss's card
+    back = [...cards].find((a) => a.dataset.fight === id) ?? null;
+    getLenis()?.stop();
+    document.documentElement.classList.add("is-held"); // the ride holds still (ride.ts) and cannot scroll
+    const arena = dlg.querySelector<HTMLElement>("[data-arena]");
+    if (arena) arena.hidden = false; // its frame at once; the fight as soon as its code is here
+    dlg.showModal();
+    dlg.scrollTop = 0;
+    load().then((m) => {
+      if (!gone && dlg.open && !off) off = m.initFight({ root: dlg, reveal, first: id, leave: shut });
+    }, away);
+  };
+  /** the ride free again: now, not at the close event (it comes later), so a scroll right after works */
+  const release = () => {
+    off?.();
+    off = undefined;
+    document.documentElement.classList.remove("is-held");
+    getLenis()?.start();
+  };
+  const onClose = () => {
+    release();
+    if (back?.isConnected) back.focus({ preventScroll: true });
+    back = null;
+  };
+  const shut = () => {
+    if (!dlg.open) return;
+    dlg.close();
+    release();
+  };
+  // capture on window: before smooth.ts (same-page links) and the router (other pages) act
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (dlg.open) {
+      // a link from the game (a case study, the ride's start): the dialog goes first
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a || !dlg.contains(a)) return;
+      back = null;
+      return shut();
+    }
+    const pick = pickOf(e);
+    if (!pick) return;
+    e.preventDefault();
+    open(pick);
+  };
+  const closer = dlg.querySelector("[data-tanding-close]");
+  window.addEventListener("click", onClick, true);
+  closer?.addEventListener("click", shut);
+  dlg.addEventListener("close", onClose);
+  return () => {
+    gone = true;
+    window.removeEventListener("click", onClick, true);
+    near.disconnect();
+    closer?.removeEventListener("click", shut);
+    dlg.removeEventListener("close", onClose);
+    shut(); // leaving the page with the game open (a link in it): the next page starts free
+  };
+}
+
 /* ---------------- Lifecycle ---------------- */
 
 document.addEventListener("astro:page-load", () => {
-  cleanups = [initSmooth(), initReveal(), initRevFallback(), initClock(), initCopy(), initMenu(), initFilter(), initWeather(), initPalette(), initRide()];
+  cleanups = [initSmooth(), initReveal(), initRevFallback(), initClock(), initCopy(), initMenu(), initFilter(), initWeather(), initPalette(), initRide(), initTanding()];
 });
 
 document.addEventListener("astro:before-swap", () => {

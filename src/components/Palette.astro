@@ -25,7 +25,7 @@ const stops: Item[] = buildChapters(data).map((c) => ({
   label: c.tl[1],
   hint: `${c.kicker.split(" · ")[0]} · ${c.tl[0]}`,
   href: `/#${c.id}`,
-  keys: `ride stop ${c.heading} ${c.sub ?? ""}`,
+  keys: `ride stop ${c.heading} ${c.sub ?? ""}${c.bosses ? ` game play ${c.bosses.map((b) => b.name).join(" ")}` : ""}`,
 }));
 const work: Item[] = workOrder(data.projects).map((pr) => ({
   label: pr.title,

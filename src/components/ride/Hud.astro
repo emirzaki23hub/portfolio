@@ -1,11 +1,14 @@
 ---
 import type { Chapter } from "@/lib/ride";
+import { eraPieces } from "@/lib/city";
 
 interface Props {
   chapters: Chapter[];
 }
 const { chapters } = Astro.props;
 const n = chapters.length;
+/** each stop's building, as tall as it is in the city row (src/lib/city.ts): it lights up with it */
+const gh = eraPieces(chapters).map((p) => ((p.tower?.h ?? 0) / 410).toFixed(2));
 
 // Speedometer geometry (0–120 km/h over 240°)
 const C = 60;
@@ -73,6 +76,7 @@ const notch = [pt(ang(LIMIT), 51.5), pt(ang(LIMIT) - 5, 56), pt(ang(LIMIT) + 5, 
       {
         chapters.map((c, k) => (
           <li>
+            <i class="city-glyph tl-city" data-city-glyph={k} style={`--gh:${gh[k]}`} aria-hidden="true" />
             <a href={`#${c.id}`} data-tl-link={k} aria-current={k === 0 ? "step" : undefined}>
               <span class="block">{c.tl[0]}</span>
               <span class="block truncate">{c.tl[1]}</span>
@@ -87,6 +91,7 @@ const notch = [pt(ang(LIMIT), 51.5), pt(ang(LIMIT) - 5, 56), pt(ang(LIMIT) + 5, 
     <button type="button" class="hud-arrow" data-step="-1" aria-label="Previous stop">←</button>
     <p class="label !text-fg">
       <span data-mini-count>01 / {String(n).padStart(2, "0")}</span> · <span data-mini-label>{chapters[0].tl[1]}</span>
+      <span class="mini-lit"><i class="city-glyph is-lit is-on" style="--gh:0.7" aria-hidden="true" /><span data-lit-count>0</span><span class="sr-only"> of {n} buildings lit</span></span>
     </p>
     <button type="button" class="hud-arrow" data-step="1" aria-label="Next stop">→</button>
   </div>

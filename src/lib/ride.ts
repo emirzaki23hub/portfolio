@@ -3,12 +3,13 @@ import { slugify, type PortfolioData } from "./strapi";
 import { resolveImage } from "./images";
 import { pad, whatsappHref, workOrder } from "./site";
 import { MAP_H, MAP_W, cityFile } from "./citymap";
+import { bossesFrom, type Boss } from "./bosses";
 
 /**
  * The home page is one ride through Jakarta at dusk. Each chapter is one stop:
  * start, school and jobs in order (the experience), then the projects at two
  * stops of their own (client work at the office, and side projects), the
- * workshop and the parking.
+ * workshop, the stage (Tanding: boss fights from the projects) and the parking.
  */
 
 export type Sign =
@@ -19,11 +20,12 @@ export type Sign =
   | { type: "screen" | "halte"; shots: { title: string; image?: ImageMetadata | string; href: string }[] }
   /** names of the tools shown on the engine and on the body (Workshop.astro) */
   | { type: "garage"; back: string[]; front: string[] }
+  | { type: "panggung" }
   | { type: "parking" };
 
 export interface Chapter {
   id: string;
-  kind: "intro" | "edu" | "job" | "projects" | "garage" | "park";
+  kind: "intro" | "edu" | "job" | "projects" | "garage" | "panggung" | "park";
   /** Timeline label (two lines) */
   tl: [string, string];
   kicker: string;
@@ -37,6 +39,8 @@ export interface Chapter {
   cards?: { id: string; no: string; title: string; category: string; image?: ImageMetadata | string; tech: string[]; href: string; role?: string; blurb?: string }[];
   /** client work: the pixel city map, with a pin (percent) for each card, in card order */
   map?: { src: string; w: number; h: number; pins: ({ x: number; y: number } | undefined)[] };
+  /** Tanding: the bosses, on the stage and as cards to pick from */
+  bosses?: Pick<Boss, "id" | "name" | "from" | "color">[];
   sign: Sign;
 }
 
@@ -55,8 +59,6 @@ function shortName(name: string) {
   if (paren) return paren[1];
   return name.replace(/^PT\s+/i, "").replace(/\s+(Group\s+)?Asia$/i, "").replace(/\.id$/i, "");
 }
-
-const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 export function buildChapters(data: PortfolioData): Chapter[] {
   const p = data.personalInfo;
@@ -79,7 +81,7 @@ export function buildChapters(data: PortfolioData): Chapter[] {
     kicker: kicker(`${p.location}`),
     heading: p.name,
     sub: `${p.title}. Fast up front, solid under the hood.`,
-    body: "Hop on: an evening ride across Jakarta, where every stop is a chapter of my work.",
+    body: "Hop on: an evening ride across Jakarta, where every stop is a chapter of my work. Stop to read, and the city lights up.",
     sign: { type: "none" },
   });
 
@@ -158,6 +160,19 @@ export function buildChapters(data: PortfolioData): Chapter[] {
       front: known(["React.js", "Next.js", "Tailwind CSS", "TypeScript", "React Native"]),
     },
   });
+
+  const bosses = bossesFrom(data);
+  if (bosses.length)
+    out.push({
+      id: "tanding",
+      kind: "panggung",
+      tl: ["Boss fight", "Tanding"],
+      kicker: kicker("Panggung · Boss fights"),
+      heading: "Tanding",
+      sub: "The hard parts of real projects are waiting on the stage. Beat one, then read how it really went.",
+      bosses: bosses.map(({ id, name, from, color }) => ({ id, name, from, color })),
+      sign: { type: "panggung" },
+    });
 
   out.push({
     id: "contact",

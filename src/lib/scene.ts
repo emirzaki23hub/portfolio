@@ -5,6 +5,8 @@
  * held the ride at 25 fps. A seeded PRNG keeps the city the same across builds.
  */
 import { createHash } from "node:crypto";
+import { cityArt } from "./city";
+import { bossSprites } from "./pixelsvg";
 
 function prng(seed: number) {
   return () => {
@@ -150,17 +152,26 @@ function puddles(seed = 9): string {
 /** Bitmap pixels per CSS px: sharp on Retina screens up to the tiles' own size. */
 export const TILE_SCALE = 2;
 
-const svgs = { clouds: clouds(), skyline: skyline(), buildings: buildings(), lamps: lamps(), rain: rain(), puddles: puddles() };
+/** Tanding's bosses, for the stage and the cards (BossArt.astro) */
+const bosses = Object.fromEntries(Object.entries(bossSprites).flatMap(([id, { up, down }]) => [[`boss-${id}`, up.svg], [`boss-${id}-down`, down.svg]]));
+
+/** the repeating scenery, the growing city's drawings (src/lib/city.ts), then the bosses */
+const svgs: Record<string, string> = { clouds: clouds(), skyline: skyline(), buildings: buildings(), lamps: lamps(), rain: rain(), puddles: puddles(), ...cityArt.svgs, ...bosses };
 
 /** Each tile with its file name, which changes with the drawing so it can be cached for good. */
-export const tiles = Object.entries(svgs).map(([name, svg]) => ({
-  name,
-  svg,
+export const tiles = Object.entries(svgs).map(([name, svg]) => {
   /** soft gradients: lossy is far smaller and looks the same; flat colours stay lossless */
-  lossy: name === "clouds" || name === "puddles",
-  file: `${name}-${createHash("sha256").update(`${TILE_SCALE} ${name === "clouds" || name === "puddles"} ${svg}`).digest("hex").slice(0, 8)}`,
-}));
+  const lossy = name === "clouds" || name === "puddles";
+  /** blurred all over: twice the pixels would show nothing more */
+  const scale = name === "clouds" ? 1 : TILE_SCALE;
+  return { name, svg, lossy, scale, file: `${name}-${createHash("sha256").update(`${scale} ${lossy} ${svg}`).digest("hex").slice(0, 8)}` };
+});
+
+export const tileUrl = (name: string) => {
+  const t = tiles.find((x) => x.name === name);
+  if (!t) throw new Error(`no scenery tile "${name}"`);
+  return `/scene/${t.file}.webp`;
+};
 
 /** The tile as a CSS background. Its size in CSS px is set by the stylesheet. */
-export const tile = (name: keyof typeof svgs) =>
-  `background-image:url(/scene/${tiles.find((t) => t.name === name)!.file}.webp)`;
+export const tile = (name: string) => `background-image:url(${tileUrl(name)})`;

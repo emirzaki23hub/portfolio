@@ -1,0 +1,20 @@
+/* ---------- a boss's picture (BossArt.astro) ----------
+   It stands on the bottom of its holder, in the middle; --px is the size of one
+   of the game's pixels there. Beaten (.is-ko, ko.ts), it lies down. */
+.boss-art { position: absolute; left: 50%; bottom: var(--ground, 0px); width: 0; height: 0; }
+.boss-art::before { content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--w) * 0.86 * var(--px)); height: calc(3 * var(--px)); translate: -50% 50%; border-radius: 50%; background: rgb(10 4 16 / 0.4); }
+.boss-img { position: absolute; left: 0; bottom: calc(var(--foot) * -1 * var(--px)); width: calc(var(--w) * var(--px)); max-width: none; height: auto; translate: -50% 0; }
+.boss-img.is-down, .is-ko .boss-img.is-up { display: none; }
+.is-ko .boss-img.is-down { display: block; }
+/* its spot on the stage: a light from above in its colour, the boards under it */
+.boss-spot {
+  --ground: calc(5 * var(--px));
+  position: relative;
+  display: block;
+  overflow: clip;
+  border-radius: 0.7rem;
+  background:
+    linear-gradient(#c98f55, #c98f55) bottom / 100% calc(7 * var(--px)) no-repeat,
+    conic-gradient(from 180deg at 50% -18%, color-mix(in oklab, var(--boss) 45%, #2f1d40) 0 21deg, transparent 21deg 339deg, color-mix(in oklab, var(--boss) 45%, #2f1d40) 339deg),
+    #2f1d40;
+}
